@@ -16,6 +16,12 @@
 - 界面审查、打磨：`impeccable`（critique / audit / polish / layout / typeset / animate，按 Operate 模式）、`design-critique`（结构化挑问题）。impeccable 没装 scripts，按它的「Launcher unavailable」流程走。
 - 这些 skill 里写的 `superpowers:xxx` 指的就是这里同名的 skill。
 
+## 看真实画面（开发预览版）
+
+debug 桌面版启动时开一个只听本机的截图接口 `http://127.0.0.1:8770`（代码 client/lib/dev/shot_api.dart，release 不带）：
+`/pages`、`/keys`、`/go?page=订单`、`/tap?key=nav.订单`、`/back`、`/shot?page=订单&name=xx&scale=1`（返回 PNG，同时存到 client/.shots/xx.png，已 gitignore）。
+在用户电脑上用 `curl -o x.png "http://127.0.0.1:8770/shot?page=..."` 或直接读 client/.shots/。
+
 ## 规矩
 
 - 先提方案，用户同意再动手（设计文档里已定的除外）。
