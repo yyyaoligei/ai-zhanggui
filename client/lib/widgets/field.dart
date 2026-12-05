@@ -46,6 +46,12 @@ class AppField extends StatelessWidget {
     autofocus: autofocus,
     obscureText: obscureText,
     maxLines: maxLines,
+    // 想要大字（比如还款金额）就把 style 的字号、粗细、颜色套到所有状态上
+    style: style == null
+        ? const .context()
+        : .delta(
+            contentTextStyle: .delta([.all(.delta(fontSize: style!.fontSize, fontWeight: style!.fontWeight, color: style!.color))]),
+          ),
     prefixBuilder: prefixIcon == null
         ? null
         : (context, style, variants) => Padding(
