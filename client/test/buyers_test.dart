@@ -109,7 +109,13 @@ void main() {
     expect(find.descendant(of: d, matching: find.textContaining('牛肝菌 3件')), findsOneWidget);
   });
 
-  testWidgets('还款：直接填金额，从最早的单冲', (t) async {
+  Future<void> keys(WidgetTester t, String s) async {
+    for (final c in s.split('')) {
+      await tapKey(t, 'rkey.$c');
+    }
+  }
+
+  testWidgets('还款：不勾单点「还款」，应收是全部欠款，输实收，从最早的单冲', (t) async {
     final s = await open(t);
     Map? body;
     s.on('POST /payments', (r) {
@@ -117,15 +123,18 @@ void main() {
       return (200, {'id': 10, 'buyer_id': 5, 'created_at': '2026-12-05T03:00:00Z', 'amount': 100000, 'discount': 0, 'note': '', 'revoked_at': null, 'allocations': [], 'to_balance': 0});
     });
     await tapKey(t, 'buyer.5');
-    await t.enterText(find.byKey(const Key('pay.amount')), '1000');
-    await t.pumpAndSettle();
-    expect(find.textContaining('还完还欠 ¥1,780'), findsOneWidget);
-    await tapKey(t, 'pay.ok');
+    await tapKey(t, 'buyer.pay');
+    expect(find.byKey(const Key('repay.dialog')), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('repay.due'))).data, '2780');
+    await keys(t, '1000');
+    expect(t.widget<Text>(find.byKey(const Key('repay.after'))).data, '¥1,780');
+    await tapKey(t, 'repay.ok');
     expect(body, {'buyer_id': 5, 'amount': 100000, 'discount': 0, 'order_ids': null, 'note': ''});
+    expect(find.byKey(const Key('repay.dialog')), findsNothing);
     expect(find.textContaining('还款记好了'), findsOneWidget);
   });
 
-  testWidgets('还款：勾单子，金额自动填勾的合计，可以加优惠', (t) async {
+  testWidgets('还款：勾单子再点「还款」，应收是勾的合计；输优惠，实收自动减', (t) async {
     final s = await open(t);
     Map? body;
     s.on('POST /payments', (r) {
@@ -134,13 +143,26 @@ void main() {
     });
     await tapKey(t, 'buyer.5');
     await tapKey(t, 'unpaid.97');
-    expect(find.textContaining('已勾 1 单 ¥1,280'), findsOneWidget);
-    await t.enterText(find.byKey(const Key('pay.discount')), '10');
-    await t.pumpAndSettle();
-    await tapKey(t, 'pay.ok');
+    expect(find.text('已选 1 单'), findsOneWidget);
+    expect(find.text('¥1,280'), findsWidgets);
+    await tapKey(t, 'buyer.pay');
+    expect(t.widget<Text>(find.byKey(const Key('repay.due'))).data, '1280');
+    await tapKey(t, 'repay.discount');
+    await keys(t, '10');
+    await tapKey(t, 'repay.ok');
     expect(body!['order_ids'], [97]);
     expect(body!['amount'], 127000);
     expect(body!['discount'], 1000);
+  });
+
+  testWidgets('全选：一下勾上全部未结的单，再点取消', (t) async {
+    await open(t);
+    await tapKey(t, 'buyer.5');
+    await tapKey(t, 'unpaid.all');
+    expect(find.text('已选 2 单'), findsOneWidget);
+    expect(find.text('¥2,780'), findsWidgets);
+    await tapKey(t, 'unpaid.all');
+    expect(find.text('全选'), findsOneWidget);
   });
 
   testWidgets('还款记录：可以撤销', (t) async {

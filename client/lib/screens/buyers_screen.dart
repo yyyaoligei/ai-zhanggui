@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +7,7 @@ import '../models.dart';
 import '../state/cashier.dart';
 import '../state/session.dart';
 import '../theme.dart';
+import 'repay_dialog.dart';
 import 'shell.dart';
 import '../widgets/field.dart';
 import '../widgets/dialog.dart';
@@ -205,24 +205,13 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
   List<Map<String, dynamic>> payments = [];
   String tab = 'unpaid';
   final checked = <int>{};
-  final amount = TextEditingController();
-  final discount = TextEditingController();
-  bool amountTyped = false;
   String? msg;
   bool msgWarn = false;
-  bool busy = false;
 
   @override
   void initState() {
     super.initState();
     _load();
-  }
-
-  @override
-  void dispose() {
-    amount.dispose();
-    discount.dispose();
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -243,44 +232,22 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
   List<Map<String, dynamic>> get unpaid => ((sum?['unpaid_orders'] as List?) ?? []).cast<Map<String, dynamic>>();
   int get checkedSum => unpaid.where((o) => checked.contains(o['order_id'])).fold(0, (a, o) => a + (o['unpaid'] as int));
 
-  void _autoAmount() {
-    if (amountTyped) return;
-    final v = checkedSum - _fen(discount.text);
-    amount.text = v > 0 ? yuan(v) : '';
-  }
-
-  Future<void> _pay() async {
-    final amt = _fen(amount.text);
-    final disc = _fen(discount.text);
-    if (amt + disc <= 0) {
-      setState(() {
-        msg = '填一下这次还多少';
-        msgWarn = true;
-      });
-      return;
-    }
-    setState(() => busy = true);
-    try {
-      await ref.read(apiProvider).post('/payments', {'buyer_id': widget.buyerId, 'amount': amt, 'discount': disc, 'order_ids': checked.isEmpty ? null : checked.toList(), 'note': ''});
-      checked.clear();
-      amount.clear();
-      discount.clear();
-      amountTyped = false;
-      setState(() {
-        msg = '还款记好了：${money(amt)}${disc > 0 ? '，优惠 ${money(disc)}' : ''}';
-        msgWarn = false;
-      });
-      await _load();
-      widget.onPaid();
-      ref.read(cashierProvider.notifier).refreshBuyer(widget.buyerId);
-    } on ApiError catch (e) {
-      setState(() {
-        msg = e.message;
-        msgWarn = true;
-      });
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
+  /// 点「还款」：弹出还款框，应收 = 勾的单子合计，没勾就是全部欠款。
+  Future<void> _pay(Buyer b, int debt) async {
+    final ids = [
+      for (final o in unpaid)
+        if (checked.contains(o['order_id'])) o['order_id'] as int,
+    ];
+    final paid = await showRepay(context, buyerId: b.id, buyerName: b.name, debt: debt, due: ids.isEmpty ? debt : checkedSum, orderIds: ids);
+    if (paid == null || !mounted) return;
+    checked.clear();
+    setState(() {
+      msg = '还款记好了：${money(paid)}';
+      msgWarn = false;
+    });
+    await _load();
+    widget.onPaid();
+    ref.read(cashierProvider.notifier).refreshBuyer(widget.buyerId);
   }
 
   Future<void> _revoke(Map<String, dynamic> p) async {
@@ -339,7 +306,6 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
     }
     final b = Buyer.fromJson(Map<String, dynamic>.from(s['buyer'] as Map));
     final debt = s['debt'] as int;
-    final after = debt - _fen(amount.text) - _fen(discount.text);
     return Padding(
       key: const Key('buyer.detail'),
       padding: const EdgeInsets.all(24),
@@ -369,6 +335,7 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
               FButton(variant: .outline, mainAxisSize: .min, key: const Key('buyer.edit'), onPress: () => widget.onEdit(b), child: const Text('编辑资料')),
               const SizedBox(width: 12),
               FButton(
+                variant: .outline,
                 mainAxisSize: .min,
                 key: const Key('buyer.sell'),
                 onPress: () async {
@@ -377,6 +344,8 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
                 },
                 child: const Text('给他开单'),
               ),
+              const SizedBox(width: 12),
+              FButton(mainAxisSize: .min, key: const Key('buyer.pay'), onPress: debt <= 0 ? null : () => _pay(b, debt), child: const Text('还款')),
             ],
           ),
           const SizedBox(height: 16),
@@ -391,16 +360,7 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
             ],
           ),
           const SizedBox(height: 16),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: _lists()),
-                const SizedBox(width: 16),
-                SizedBox(width: 300, child: _payPanel(after)),
-              ],
-            ),
-          ),
+          Expanded(child: _lists()),
         ],
       ),
     );
@@ -428,6 +388,97 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
     ),
   );
 
+  Widget _checkIcon(bool on) => Icon(on ? FLucideIcons.squareCheck : FLucideIcons.square, size: 22, color: on ? C.accent : _muted);
+
+  /// 全选那一行：已选几单、合计多少；一单没勾时写「全部 N 单」。
+  Widget _selectAll() {
+    final all = checked.length == unpaid.length;
+    return InkWell(
+      key: const Key('unpaid.all'),
+      onTap: () => setState(() {
+        all ? checked.clear() : checked.addAll(unpaid.map((o) => o['order_id'] as int));
+      }),
+      child: Container(
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: const BoxDecoration(
+          color: Color(0xFFFAFAFA),
+          border: Border(bottom: BorderSide(color: _line)),
+        ),
+        child: Row(
+          children: [
+            _checkIcon(all),
+            const SizedBox(width: 12),
+            Text(
+              checked.isEmpty ? '全选' : '已选 ${checked.length} 单',
+              key: const Key('unpaid.selected'),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              checked.isEmpty ? '不勾就从最早的单冲起' : money(checkedSum),
+              style: TextStyle(color: checked.isEmpty ? _muted : C.warn, fontWeight: checked.isEmpty ? FontWeight.w400 : FontWeight.w600, fontSize: checked.isEmpty ? 13 : 18),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _unpaidRow(Map<String, dynamic> o) {
+    final id = o['order_id'] as int;
+    final on = checked.contains(id);
+    return InkWell(
+      key: Key('unpaid.$id'),
+      onTap: () => setState(() => on ? checked.remove(id) : checked.add(id)),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: Color(0xFFF4F4F5))),
+        ),
+        child: Row(
+          children: [
+            _checkIcon(on),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 120,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '#${o['ticket_no']}',
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: tabular),
+                  ),
+                  Text((o['order_date'] as String).substring(5), style: const TextStyle(fontSize: 12, color: _muted)),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${o['goods'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text('共 ${money(o['receivable'] as int)}　欠了 ${o['days']} 天', style: const TextStyle(fontSize: 12, color: _muted)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Text('下欠', style: TextStyle(fontSize: 12, color: _muted)),
+                Text(
+                  money(o['unpaid'] as int),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.warn, fontFeatures: tabular),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _lists() {
     Widget tabBtn(String k, String label) => FButton(
       variant: .ghost,
@@ -449,42 +500,47 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [tabBtn('unpaid', '未结的单 ${unpaid.length}'), tabBtn('payments', '还款记录')]),
+          Row(
+            children: [
+              tabBtn('unpaid', '未结的单 ${unpaid.length}'),
+              tabBtn('payments', '还款记录'),
+              const SizedBox(width: 12),
+              // 提示写在标签右边，不占新的一行
+              Expanded(
+                child: Text(
+                  msg ?? '',
+                  key: const Key('buyer.msg'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(color: msgWarn ? C.warn : C.accent),
+                ),
+              ),
+              const SizedBox(width: 16),
+            ],
+          ),
           const Divider(height: 1),
           Expanded(
             child: tab == 'unpaid'
-                ? ListView(
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final o in unpaid)
-                        CheckboxListTile(
-                          key: Key('unpaid.${o['order_id']}'),
-                          value: checked.contains(o['order_id']),
-                          onChanged: (v) => setState(() {
-                            v == true ? checked.add(o['order_id'] as int) : checked.remove(o['order_id']);
-                            _autoAmount();
-                          }),
-                          controlAffinity: ListTileControlAffinity.leading,
-                          title: Row(
-                            children: [
-                              Text('${(o['order_date'] as String).substring(5)}　#${o['ticket_no']}'),
-                              const Spacer(),
-                              Text('还欠 ${money(o['unpaid'] as int)}', style: const TextStyle(color: C.warn)),
-                            ],
-                          ),
-                          subtitle: Text('${o['goods'] ?? ''}　共 ${money(o['receivable'] as int)}　欠了 ${o['days']} 天', style: const TextStyle(fontSize: 12)),
+                      if (unpaid.isNotEmpty) _selectAll(),
+                      Expanded(
+                        child: ListView(
+                          children: [
+                            for (final o in unpaid) _unpaidRow(o),
+                            if (unpaid.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.all(24),
+                                child: Text(
+                                  '没有欠款的单',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: C.text3),
+                                ),
+                              ),
+                          ],
                         ),
-                      if (unpaid.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Text(
-                            '没有欠款的单',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: C.text3),
-                          ),
-                        ),
-                      const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: Text('勾上要还的单子；也可以直接填金额，按日期从最早的单子开始冲。', style: TextStyle(fontSize: 12, color: _muted)),
                       ),
                     ],
                   )
@@ -521,49 +577,6 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
                     ],
                   ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _payPanel(int after) {
-    final fmt = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: C.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text('还款', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Text(checked.isEmpty ? '没勾单子：从最早的单冲起' : '已勾 ${checked.length} 单 ${money(checkedSum)}', style: const TextStyle(color: _muted)),
-          const SizedBox(height: 12),
-          AppField(
-            key: const Key('pay.amount'),
-            controller: amount,
-            inputFormatters: fmt,
-            style: const TextStyle(fontSize: 22),
-            label: '这次还多少（元）',
-            onChanged: (_) => setState(() => amountTyped = amount.text.isNotEmpty),
-          ),
-          const SizedBox(height: 12),
-          AppField(key: const Key('pay.discount'), controller: discount, inputFormatters: fmt, label: '还款优惠（偶尔用，元）', onChanged: (_) => setState(_autoAmount)),
-          const SizedBox(height: 12),
-          Text(
-            '还完还欠 ${money(after)}',
-            style: const TextStyle(fontSize: 16, color: C.warn, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 16),
-          FButton(mainAxisSize: .min, key: const Key('pay.ok'), onPress: busy ? null : _pay, child: Text(busy ? '正在记…' : '确认还款')),
-          if (msg != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(msg!, style: TextStyle(color: msgWarn ? C.warn : C.accent)),
-            ),
         ],
       ),
     );
