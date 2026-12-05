@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_server.dart';
@@ -33,6 +34,8 @@ List<Map<String, dynamic>> list() {
   for (final s in ps[0]['specs'] as List) {
     (s as Map)['cost_big'] = 20000;
   }
+  // 金针菇大包开过单：单位和换算锁住
+  ((ps[0]['specs'] as List)[0] as Map)['locked'] = true;
   ps.add({
     'id': 4,
     'name': '旧货',
@@ -119,14 +122,30 @@ void main() {
     expect(find.byKey(const Key('product.detail')), findsOneWidget);
   });
 
+  testWidgets('开过单的规格：单位和换算框不能改，详情和编辑都有提示；没开过单的照常', (t) async {
+    await open(t);
+    await tapKey(t, 'product.1');
+    expect(find.textContaining('开过单'), findsOneWidget);
+    await tapKey(t, 'detail.edit');
+    bool enabled(String k) => t.widget<FTextField>(find.descendant(of: find.byKey(Key(k)), matching: find.byType(FTextField))).enabled;
+    for (final k in ['spec.big.0', 'spec.small.0', 'spec.per.0']) {
+      expect(enabled(k), false, reason: k);
+    }
+    expect(enabled('spec.name.0'), true);
+    expect(enabled('spec.jin.0'), true);
+    expect(enabled('spec.per.1'), true);
+    expect(find.textContaining('开过单'), findsOneWidget);
+  });
+
   testWidgets('改换算和默认卖法：别的字段原样带回去', (t) async {
     final shop = await open(t);
     await tapKey(t, 'product.1');
     await tapKey(t, 'detail.edit');
     expect(find.byKey(const Key('product.editor')), findsOneWidget);
-    await type(t, 'spec.per.0', '12');
-    await type(t, 'spec.jin.0', '4');
-    await tapKey(t, 'spec.def.big.0');
+    // 大包开过单锁住了，改没开过单的小包
+    await type(t, 'spec.per.1', '12');
+    await type(t, 'spec.jin.1', '4');
+    await tapKey(t, 'spec.def.small.1');
     await tapKey(t, 'edit.save');
     final body = shop.puts['/products/1']!;
     expect(body['name'], '金针菇');
@@ -136,12 +155,12 @@ void main() {
     final specs = body['specs'] as List;
     expect(specs.length, 2);
     expect(specs[0]['id'], 11);
-    expect(specs[0]['per_big'], '12');
-    expect(specs[0]['small_jin'], '4');
-    expect(specs[0]['default_sell'], 'big');
+    expect(specs[0]['per_big'], '10');
     expect(specs[0]['cost_big'], 20000);
     expect(specs[1]['id'], 12);
-    expect(specs[1]['per_big'], '40');
+    expect(specs[1]['per_big'], '12');
+    expect(specs[1]['small_jin'], '4');
+    expect(specs[1]['default_sell'], 'small');
     expect(find.text('保存好了'), findsOneWidget);
   });
 

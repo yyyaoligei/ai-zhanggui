@@ -131,8 +131,8 @@ def update_buyer(
 def _goods_text(o: Order) -> str:
     parts = []
     for ln in sorted(o.lines, key=lambda x: x.line_no):
-        spec = ln.spec
-        name = spec.product.name + (f"({spec.name})" if spec.name else "")
+        pname, sname = (ln.product_name, ln.spec_name) if ln.product_name else (ln.spec.product.name, ln.spec.name)
+        name = pname + (f"({sname})" if sname else "")
         qty = format(ln.qty.normalize(), "f")
         parts.append(f"{name} {qty}{ln.unit_name}")
     return "、".join(parts)

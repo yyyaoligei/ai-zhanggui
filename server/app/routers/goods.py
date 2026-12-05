@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import or_, select
@@ -58,10 +59,18 @@ def add_category(data: CategoryIn, db: Session = Depends(get_db), _: Staff = Dep
 # ---------- 货品 ----------
 
 
-def spec_out(spec: Spec, stock) -> SpecOut:
+def locked_specs(db: Session, spec_ids: list[int]) -> set[int]:
+    """开过单（含作废的单）的规格：单位和换算不能再改，不然旧单退库存会按新换算算错。"""
+    if not spec_ids:
+        return set()
+    return set(db.scalars(select(OrderLine.spec_id).where(OrderLine.spec_id.in_(spec_ids)).distinct()))
+
+
+def spec_out(spec: Spec, stock, locked: bool = False) -> SpecOut:
     return SpecOut.model_validate(spec).model_copy(
         update={
             "stock": stock,
+            "locked": locked,
             "price_big": pricing.default_price(spec, "big"),
             "price_small": pricing.default_price(spec, "small") if spec.small_unit else None,
         }
@@ -70,6 +79,7 @@ def spec_out(spec: Spec, stock) -> SpecOut:
 
 def product_out(db: Session, p: Product) -> ProductOut:
     stocks = stock_map(db, [s.id for s in p.specs])
+    locked = locked_specs(db, [s.id for s in p.specs])
     return ProductOut(
         id=p.id,
         name=p.name,
@@ -78,7 +88,7 @@ def product_out(db: Session, p: Product) -> ProductOut:
         graded=p.graded,
         allow_oversell=p.allow_oversell,
         active=p.active,
-        specs=[spec_out(s, stocks[s.id]) for s in p.specs],
+        specs=[spec_out(s, stocks[s.id], s.id in locked) for s in p.specs],
     )
 
 
@@ -100,6 +110,7 @@ def list_products(
     products = db.scalars(stmt.order_by(Product.pinyin)).all()
     all_ids = [s.id for p in products for s in p.specs]
     stocks = stock_map(db, all_ids)
+    locked = locked_specs(db, all_ids)
     return [
         ProductOut(
             id=p.id,
@@ -109,7 +120,7 @@ def list_products(
             graded=p.graded,
             allow_oversell=p.allow_oversell,
             active=p.active,
-            specs=[spec_out(s, stocks[s.id]) for s in p.specs],
+            specs=[spec_out(s, stocks[s.id], s.id in locked) for s in p.specs],
         )
         for p in products
     ]
@@ -169,12 +180,18 @@ def update_product(
     p.pinyin = data.pinyin or initials(data.name)
     p.graded, p.allow_oversell, p.active = data.graded, data.allow_oversell, data.active
     existing = {s.id: s for s in p.specs}
+    locked = locked_specs(db, list(existing))
     for i, s in enumerate(data.specs):
         _check_spec(s)
         if s.id is not None:
             spec = existing.get(s.id)
             if spec is None:
                 raise HTTPException(400, f"规格 {s.id} 不属于这个货品")
+            if spec.id in locked and (
+                s.big_unit != spec.big_unit or s.small_unit != spec.small_unit or Decimal(s.per_big) != spec.per_big
+            ):
+                label = spec.name or p.name
+                raise HTTPException(400, f"「{label}」已经开过单，单位和换算不能改；要改请停用这个规格，再加一个新规格")
         else:
             spec = Spec(product_id=p.id)
             db.add(spec)

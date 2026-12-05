@@ -294,12 +294,14 @@ class _SpecForm {
       stock = TextEditingController(),
       defaultSell = s?['default_sell'] as String? ?? 'big',
       active = s?['active'] as bool? ?? true,
+      locked = s?['locked'] as bool? ?? false,
       bigF = _Formula(s?['big_mode'] as String? ?? 'none', _num(s?['big_value']), s?['big_round'] as String? ?? 'up'),
       smallF = _Formula(s?['small_mode'] as String? ?? 'none', _num(s?['small_value']), s?['small_round'] as String? ?? 'up');
 
   final Map<String, dynamic>? orig;
   final TextEditingController name, big, small, per, jin, cost, stock;
   String defaultSell;
+  final bool locked; // 开过单：单位和换算锁住
   bool active;
   final _Formula bigF, smallF;
 
@@ -512,8 +514,8 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
     child: AppChip(key: key, label: label, on: on, onTap: onTap),
   );
 
-  Widget _field(String label, TextEditingController c, Key key, {bool number = false, String? hint, double? width}) {
-    final f = AppField(key: key, controller: c, inputFormatters: number ? _numFmt : null, onChanged: (_) => setState(() {}), label: label, hint: hint);
+  Widget _field(String label, TextEditingController c, Key key, {bool number = false, String? hint, double? width, bool enabled = true}) {
+    final f = AppField(key: key, controller: c, inputFormatters: number ? _numFmt : null, onChanged: (_) => setState(() {}), label: label, hint: hint, enabled: enabled);
     return width == null ? Expanded(child: f) : SizedBox(width: width, child: f);
   }
 
@@ -632,20 +634,25 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
             Row(
               children: [
                 // 小单位一填，换算框接在最后面出现，前面的框不挪位置
-                _field('大单位', s.big, Key('spec.big.$i'), hint: '件', width: 96),
+                _field('大单位', s.big, Key('spec.big.$i'), hint: '件', width: 96, enabled: !s.locked),
                 const SizedBox(width: 10),
                 _field('${s.bigName}成本（元）', s.cost, Key('spec.cost.$i'), number: true, width: 120),
                 if (isNew) ...[const SizedBox(width: 10), _field('现有库存（${s.hasSmall ? s.smallName : s.bigName}）', s.stock, Key('spec.stock.$i'), number: true, width: 130)],
                 const SizedBox(width: 10),
-                _field('小单位', s.small, Key('spec.small.$i'), hint: '没有就空着', width: 110),
+                _field('小单位', s.small, Key('spec.small.$i'), hint: '没有就空着', width: 110, enabled: !s.locked),
                 if (s.hasSmall) ...[
                   const SizedBox(width: 10),
-                  _field('1${s.bigName}=几${s.smallName}', s.per, Key('spec.per.$i'), number: true, width: 120),
+                  _field('1${s.bigName}=几${s.smallName}', s.per, Key('spec.per.$i'), number: true, width: 120, enabled: !s.locked),
                   const SizedBox(width: 10),
                   _field('1${s.smallName}=几斤', s.jin, Key('spec.jin.$i'), number: true, hint: '看斤数用', width: 120),
                 ],
               ],
             ),
+            if (s.locked)
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text('已经开过单，单位和换算不能改；要改请停用这个规格，再加一个新规格', style: TextStyle(fontSize: 12, color: _muted)),
+              ),
             if (s.hasSmall)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
