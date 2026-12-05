@@ -603,8 +603,10 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
         child: Row(children: [
           Text(p == null ? '新增货品' : '改货品', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
           const SizedBox(width: 16),
-          if (msg != null) Flexible(child: Text(msg!, style: TextStyle(color: msgWarn ? C.warn : C.accent))),
-          const Spacer(),
+          // 提示文字占满中间，保存按钮固定在最右边，不会跟着字数左右挪
+          Expanded(
+            child: Text(msg ?? '', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(color: msgWarn ? C.warn : C.accent)),
+          ),
           const Text('在卖', style: TextStyle(color: _muted)),
           Switch(key: const Key('edit.active'), value: active, onChanged: (v) => setState(() => active = v)),
           const SizedBox(width: 12),
