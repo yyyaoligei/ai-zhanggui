@@ -147,4 +147,46 @@ void main() {
     await pumpApp(t, server: server, keepPrefs: true);
     expect(inCart('鸡枞'), findsOneWidget);
   });
+
+  testWidgets('购物车每行有 ×：点了先确认，确认才删', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await tapKey(t, 'product.2');
+    await typeKeys(t, '3');
+    await tapKey(t, 'key.ok');
+    await tapKey(t, 'product.3');
+    await typeKeys(t, '1');
+    await tapKey(t, 'key.ok');
+    expect(find.byKey(const Key('line.1')), findsOneWidget);
+    await tapKey(t, 'line.x.0');
+    expect(find.textContaining('删掉「鸡枞」'), findsOneWidget);
+    await tapKey(t, 'line.x.no');
+    expect(find.byKey(const Key('line.1')), findsOneWidget);
+    await tapKey(t, 'line.x.0');
+    await tapKey(t, 'line.x.yes');
+    expect(find.byKey(const Key('line.1')), findsNothing);
+    expect(inCart('鸡枞'), findsNothing);
+    expect(inCart('干香菇'), findsOneWidget);
+  });
+
+  testWidgets('不分收货点的货：整组改到某个收货点；单行也能移', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await pickBuyer(t, '5');
+    await tapKey(t, 'product.2');
+    await typeKeys(t, '1');
+    await tapKey(t, 'key.ok');
+    await tapKey(t, 'product.3');
+    await typeKeys(t, '1');
+    await tapKey(t, 'key.ok');
+    expect(find.byKey(const Key('group.none')), findsOneWidget);
+    await tapKey(t, 'group.move.none');
+    await tapKey(t, 'point.pick.7');
+    expect(find.byKey(const Key('group.none')), findsNothing);
+    expect(find.byKey(const Key('group.7')), findsOneWidget);
+    expect(find.textContaining('1 个收货点 · 2 样'), findsOneWidget);
+    // 单行移到万象
+    await tapKey(t, 'line.1');
+    await tapKey(t, 'line.move');
+    await tapKey(t, 'point.pick.8');
+    expect(find.textContaining('2 个收货点 · 2 样'), findsOneWidget);
+  });
 }
