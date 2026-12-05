@@ -76,7 +76,7 @@ class LineEditor extends ConsumerWidget {
                 onPress: c.removeSelected,
                 child: const Text('删掉', style: TextStyle(color: C.warn)),
               ),
-              if (l.spec.hasSmall) _unitToggle(c, l),
+              if (l.spec.hasSmall) ...[const SizedBox(width: 8), _unitToggle(c, l)],
             ],
           ),
         ),
@@ -150,29 +150,53 @@ class LineEditor extends ConsumerWidget {
     );
   }
 
+  /// 件 / 斤 切换：浅灰底槽，选中的是白色小块，切换时滑过去
   Widget _unitToggle(Cashier c, CartLine l) {
+    const w = 60.0, h = 36.0, pad = 3.0;
+    final idx = l.unit == 'big' ? 0 : 1;
     Widget b(String unit) {
       final on = l.unit == unit;
-      return InkWell(
+      return GestureDetector(
         key: Key('unit.$unit'),
+        behavior: HitTestBehavior.opaque,
         onTap: () => c.setUnit(unit),
-        child: Container(
-          width: 64,
-          height: 44,
-          alignment: Alignment.center,
-          color: on ? C.accent : C.surface,
-          child: Text(l.spec.unitName(unit), style: TextStyle(fontSize: 16, color: on ? Colors.white : _ink)),
+        child: SizedBox(
+          width: w,
+          height: h,
+          child: Center(
+            child: AnimatedDefaultTextStyle(
+              duration: Motion.press,
+              style: TextStyle(fontFamily: font, fontFamilyFallback: fontFallback, fontSize: 16, fontWeight: on ? FontWeight.w600 : FontWeight.w400, color: on ? C.text : _muted),
+              child: Text(l.spec.unitName(unit), maxLines: 1, softWrap: false),
+            ),
+          ),
         ),
       );
     }
 
     return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: C.accent),
-        borderRadius: BorderRadius.circular(10),
+      padding: const EdgeInsets.all(pad),
+      decoration: BoxDecoration(color: const Color(0xFFF4F4F5), borderRadius: BorderRadius.circular(10)),
+      child: Stack(
+        children: [
+          AnimatedPositioned(
+            duration: Motion.pop,
+            curve: Motion.ease,
+            left: idx * w,
+            top: 0,
+            width: w,
+            height: h,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: C.surface,
+                borderRadius: BorderRadius.circular(7),
+                boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 3, offset: Offset(0, 1))],
+              ),
+            ),
+          ),
+          Row(mainAxisSize: MainAxisSize.min, children: [b('big'), b('small')]),
+        ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [b('big'), b('small')]),
     );
   }
 

@@ -21,6 +21,26 @@ class Cashier extends Notifier<int> {
   Keypad? keypad;
   String field = 'qty'; // qty / price
 
+  /// 改单子里已有的货时，先记下原样；按「确定」才算，返回就恢复。
+  (CartLine, Map<String, dynamic>)? _backup;
+
+  /// 返回 / 切单：新点的货扔掉，改了的旧货恢复原样。
+  void _discardEdit() {
+    final b = _backup;
+    if (b != null) {
+      final (l, j) = b;
+      l
+        ..unit = j['unit'] as String
+        ..qty = j['qty'] as int
+        ..price = j['price'] as int?
+        ..source = j['source'] as String
+        ..note = j['note'] as String
+        ..pointId = j['point_id'] as int?;
+      _backup = null;
+    }
+    draft.dropPending();
+  }
+
   @override
   int build() {
     final raw = ref.read(prefsProvider).getString('drafts');
@@ -64,7 +84,7 @@ class Cashier extends Notifier<int> {
   // ---------- 标签页 ----------
 
   void newTab() {
-    draft.dropPending();
+    _discardEdit();
     keypad = null;
     drafts.add(Draft());
     current = drafts.length - 1;
@@ -72,14 +92,14 @@ class Cashier extends Notifier<int> {
   }
 
   void switchTab(int i) {
-    draft.dropPending();
+    _discardEdit();
     keypad = null;
     current = i;
     _bump();
   }
 
   void closeTab(int i) {
-    draft.dropPending();
+    _discardEdit();
     keypad = null;
     drafts.removeAt(i);
     if (drafts.isEmpty) drafts.add(Draft());
@@ -117,6 +137,7 @@ class Cashier extends Notifier<int> {
       );
     }
     d.activePoint = d.lines.isEmpty ? null : d.lines.first.pointId;
+    _backup = null;
     keypad = null;
     drafts.add(d);
     current = drafts.length - 1;
@@ -175,7 +196,7 @@ class Cashier extends Notifier<int> {
   // ---------- 加货 / 改行 ----------
 
   void addSpec(Product p, Spec s) {
-    draft.dropPending();
+    _discardEdit();
     final unit = s.hasSmall ? s.defaultSell : 'big';
     final h = hint.priceFor(s, unit);
     draft.add(p, s, price: h?.price, source: h?.source ?? 'none', unit: unit);
@@ -186,9 +207,10 @@ class Cashier extends Notifier<int> {
 
   void selectLine(int i) {
     final l = draft.lines[i];
-    draft.dropPending();
+    _discardEdit();
     i = draft.lines.indexOf(l);
     if (i < 0) return;
+    _backup = (l, l.toJson());
     draft.selected = i;
     field = 'qty';
     keypad = Keypad(initial: draft.lines[i].qty);
@@ -234,6 +256,7 @@ class Cashier extends Notifier<int> {
   void ok() {
     _apply();
     editing?.pending = false;
+    _backup = null;
     keypad = null;
     _bump();
   }
@@ -249,7 +272,7 @@ class Cashier extends Notifier<int> {
   }
 
   void closeEditor() {
-    draft.dropPending();
+    _discardEdit();
     keypad = null;
     _bump();
   }
@@ -272,6 +295,7 @@ class Cashier extends Notifier<int> {
   void removeSelected() {
     if (draft.selected == null) return;
     draft.remove(draft.selected!);
+    _backup = null;
     keypad = null;
     _bump();
   }
@@ -280,6 +304,7 @@ class Cashier extends Notifier<int> {
   void removeLine(int i) {
     draft.lines.removeAt(i);
     draft.selected = null;
+    _backup = null;
     keypad = null;
     _bump();
   }
@@ -302,6 +327,7 @@ class Cashier extends Notifier<int> {
       ..pending = false;
     draft.activePoint = to;
     draft.selected = null;
+    _backup = null;
     keypad = null;
     _bump();
   }
