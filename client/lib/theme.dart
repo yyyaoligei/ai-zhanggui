@@ -64,3 +64,13 @@ String yuan(int fen) {
   final s = a % 100 == 0 ? '${a ~/ 100}' : (a / 100).toStringAsFixed(2);
   return neg ? '-$s' : s;
 }
+
+/// 「¥3,780」：金额带千分位，整数元不带小数。
+String money(int fen) {
+  final neg = fen < 0;
+  var s = yuan(fen.abs());
+  final parts = s.split('.');
+  final whole = parts[0].replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
+  s = parts.length > 1 ? '$whole.${parts[1]}' : whole;
+  return '${neg ? '-' : ''}¥$s';
+}

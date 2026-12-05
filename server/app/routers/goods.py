@@ -10,12 +10,14 @@ from sqlalchemy.orm import Session
 from .. import pricing
 from ..auth import current_staff
 from ..db import get_db
-from ..models import Buyer, Category, PriceList, PriceListItem, Product, Spec, Staff, StockMove
+from ..models import Buyer, Category, Order, OrderLine, PriceList, PriceListItem, Product, Spec, Staff, StockMove
 from ..schemas import (
     CategoryIn,
     CategoryOut,
     CostChange,
     PriceChange,
+    PriceHint,
+    PriceHints,
     PriceItemOut,
     PriceListIn,
     PriceListOut,
@@ -25,7 +27,7 @@ from ..schemas import (
     SpecOut,
     Unit,
 )
-from ..services.common import audit, initials, stock_map
+from ..services.common import LIVE, audit, initials, stock_map
 
 router = APIRouter()
 
@@ -353,3 +355,36 @@ def resolve(
     buyer = db.get(Buyer, buyer_id) if buyer_id else None
     r = pricing.resolve_price(db, buyer, spec, unit or spec.default_sell, on)
     return ResolvedPriceOut(price=r.price, source=r.source)
+
+
+@router.get("/buyers/{buyer_id}/price-hints", response_model=PriceHints, tags=["报价单"])
+def price_hints(buyer_id: int, db: Session = Depends(get_db), _: Staff = Depends(current_staff)):
+    """开单页一次拿全：这个买家每个品名上次买的规格，以及报价单价 / 上次价（没有的就用默认价，不在这里）。"""
+    buyer = db.get(Buyer, buyer_id)
+    if not buyer:
+        raise HTTPException(404, "买家不存在")
+    rows = db.execute(
+        select(Spec.product_id, OrderLine.spec_id, OrderLine.sell_unit)
+        .join(Order, Order.id == OrderLine.order_id)
+        .join(Spec, Spec.id == OrderLine.spec_id)
+        .where(Order.buyer_id == buyer.id, Order.status.in_(LIVE))
+        .order_by(Order.created_at.desc(), Order.id.desc(), OrderLine.line_no)
+    ).all()
+    last_specs: dict[int, int] = {}
+    candidates: set[tuple[int, str]] = set()
+    for product_id, spec_id, unit in rows:
+        last_specs.setdefault(product_id, spec_id)
+        candidates.add((spec_id, unit))
+    pl = pricing.active_pricelist(db, buyer, date.today())
+    if pl:
+        for item in pl.items:
+            candidates.update({(item.spec_id, "big"), (item.spec_id, "small")})
+    prices = []
+    for spec_id, unit in sorted(candidates):
+        spec = db.get(Spec, spec_id)
+        if unit == "small" and not spec.small_unit:
+            continue
+        r = pricing.resolve_price(db, buyer, spec, unit)
+        if r.source in ("pricelist", "last"):
+            prices.append(PriceHint(spec_id=spec_id, unit=unit, price=r.price, source=r.source))
+    return PriceHints(last_specs=last_specs, prices=prices)

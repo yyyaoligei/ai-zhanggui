@@ -55,7 +55,7 @@ void main() {
     await pumpApp(tester, server: serverWithLogin());
     await fillLogin(tester, '妈妈', '5678');
     for (final t in ['收银', '识图', '订单', '买家', '货品', '入库', '统计', '我的']) {
-      expect(find.text(t), findsOneWidget, reason: t);
+      expect(find.descendant(of: find.byKey(const Key('nav')), matching: find.text(t)), findsOneWidget, reason: t);
     }
     expect(find.textContaining('妈妈'), findsWidgets);
   });

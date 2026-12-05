@@ -45,3 +45,27 @@ def test_price_order(client, goods):
     # 报价单上没设的小单位，退回上次价 / 默认价
     r = ok(client.get("/price", params={"spec_id": goods["big"], "unit": "small", "buyer_id": b["id"]}))
     assert r["source"] == "default"
+
+
+def test_price_hints_for_buyer(client, goods):
+    b = ok(client.post("/buyers", json={"name": "四膳鲜"}))
+    other = ok(client.post("/buyers", json={"name": "别家"}))
+    # 别家买过小包，不影响四膳鲜
+    ok(client.post("/orders", json={"buyer_id": other["id"], "lines": [{"spec_id": goods["small"], "qty": "1"}]}))
+    ok(client.post("/orders", json={"buyer_id": b["id"], "lines": [
+        {"spec_id": goods["big"], "qty": "2", "unit_price": 2500}]}))
+    ok(client.post("/pricelists", json={"name": "四膳鲜", "buyer_ids": [b["id"]], "items": [
+        {"spec_id": goods["xg"], "big_mode": "fixed", "big_value": "80"}]}))
+    h = ok(client.get(f"/buyers/{b['id']}/price-hints"))
+    assert h["last_specs"] == {str(goods["product"]["id"]): goods["big"]}
+    prices = {(p["spec_id"], p["unit"]): (p["price"], p["source"]) for p in h["prices"]}
+    assert prices[(goods["big"], "small")] == (2500, "last")
+    assert prices[(goods["xg"], "big")] == (8000, "pricelist")
+    assert (goods["small"], "big") not in prices
+
+
+def test_note_presets_setting(client):
+    s = ok(client.get("/settings"))
+    assert s["note_presets"] == ["挑大的", "分开装", "要新鲜的", "晚点来拿"]
+    s = ok(client.put("/settings", json={"note_presets": ["打冰"]}))
+    assert s["note_presets"] == ["打冰"]

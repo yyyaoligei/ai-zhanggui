@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../test/support/fake_server.dart';
 import '../test/support/harness.dart';
+import '../test/support/shop_data.dart';
 
 Future<void> loadFonts() async {
   Future<void> load(String family, List<String> files) async {
@@ -40,5 +41,45 @@ void main() {
     await tester.tap(find.text('我的'));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/02-主界面-我的.png'));
+  });
+
+  Future<void> tap(WidgetTester t, String k) async {
+    await t.tap(find.byKey(Key(k)));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('收银开单', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await tap(t, 'buyer.change');
+    await tap(t, 'buyer.pick.6');
+    for (final (p, q) in [('product.2', '12.5'), ('product.3', '2')]) {
+      await tap(t, p);
+      for (final c in q.split('')) {
+        await tap(t, 'key.$c');
+      }
+      await tap(t, 'key.ok');
+    }
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/03-收银开单.png'));
+    await tap(t, 'product.1');
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/04-选规格.png'));
+    await tap(t, 'spec.11');
+    await tap(t, 'key.3');
+    await tap(t, 'note.挑大的');
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/05-输数量.png'));
+  });
+
+  testWidgets('分收货点', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await tap(t, 'buyer.change');
+    await tap(t, 'buyer.pick.5');
+    for (final (pt, p) in [(7, 'product.2'), (7, 'product.3'), (8, 'product.2')]) {
+      await tap(t, 'group.add');
+      await tap(t, 'point.pick.$pt');
+      await tap(t, p);
+      await tap(t, 'key.2');
+      await tap(t, 'key.ok');
+    }
+    await tap(t, 'group.7');
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/06-分收货点.png'));
   });
 }

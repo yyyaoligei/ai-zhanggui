@@ -1,0 +1,150 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'support/harness.dart';
+import 'support/shop_data.dart';
+
+Future<void> tapKey(WidgetTester t, String key) async {
+  await t.tap(find.byKey(Key(key)));
+  await t.pumpAndSettle();
+}
+
+Future<void> typeKeys(WidgetTester t, String s) async {
+  for (final c in s.split('')) {
+    await tapKey(t, 'key.$c');
+  }
+}
+
+Finder inCart(String text) => find.descendant(of: find.byKey(const Key('cart')), matching: find.textContaining(text));
+
+Future<void> pickBuyer(WidgetTester t, String id) async {
+  await tapKey(t, 'buyer.change');
+  await tapKey(t, 'buyer.pick.$id');
+}
+
+void main() {
+  testWidgets('拼音首字母搜：JZ 搜出 鸡枞 和 金针菇，GXG 只搜出干香菇', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await t.enterText(find.byKey(const Key('search')), 'jz');
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('product.1')), findsOneWidget);
+    expect(find.byKey(const Key('product.2')), findsOneWidget);
+    expect(find.byKey(const Key('product.3')), findsNothing);
+    await t.enterText(find.byKey(const Key('search')), '香菇');
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('product.3')), findsOneWidget);
+    expect(find.byKey(const Key('product.1')), findsNothing);
+  });
+
+  testWidgets('分类筛选', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await tapKey(t, 'cat.2');
+    expect(find.byKey(const Key('product.1')), findsNothing);
+    expect(find.byKey(const Key('product.3')), findsOneWidget);
+    await tapKey(t, 'cat.all');
+    expect(find.byKey(const Key('product.1')), findsOneWidget);
+  });
+
+  testWidgets('点单规格货品：加进购物车，右边变键盘，输 12.5 确定', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await tapKey(t, 'product.2');
+    expect(find.byKey(const Key('key.7')), findsOneWidget);
+    await typeKeys(t, '12.5');
+    await tapKey(t, 'key.ok');
+    expect(find.byKey(const Key('key.7')), findsNothing);
+    expect(inCart('12.5 斤'), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('cart.total'))).data, '¥850');
+  });
+
+  testWidgets('多规格货品弹出选规格：只有名称和换算，不显示价格', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await tapKey(t, 'product.1');
+    expect(find.byKey(const Key('spec.11')), findsOneWidget);
+    expect(find.text('1件=10包 · 1包=5斤'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('specPicker')), matching: find.textContaining('¥')), findsNothing);
+    await tapKey(t, 'spec.11');
+    // 大包默认按包卖
+    expect(find.text('包'), findsWidgets);
+    await typeKeys(t, '3');
+    await tapKey(t, 'key.ok');
+    expect(inCart('金针菇(大包)'), findsOneWidget);
+    expect(inCart('3 包'), findsOneWidget);
+  });
+
+  testWidgets('选买家：显示欠款和菜小秘旧欠，上次买的规格排在前面并标出，带报价单价', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await pickBuyer(t, '5');
+    expect(find.textContaining('四膳鲜'), findsWidgets);
+    expect(find.textContaining('¥350'), findsWidgets);
+    expect(find.textContaining('菜小秘旧欠 ¥1,650'), findsOneWidget);
+    await tapKey(t, 'product.1');
+    expect(find.text('上次买的'), findsOneWidget);
+    await tapKey(t, 'spec.12');
+    await tapKey(t, 'editor.back');
+    await tapKey(t, 'product.2');
+    expect(find.textContaining('报价单'), findsWidgets);
+    await typeKeys(t, '2');
+    await tapKey(t, 'key.ok');
+    expect(inCart('¥130'), findsWidgets);
+  });
+
+  testWidgets('件/包切换后单价跟着换', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await tapKey(t, 'product.3');
+    await typeKeys(t, '2');
+    await tapKey(t, 'unit.small');
+    await tapKey(t, 'key.ok');
+    expect(inCart('2 斤'), findsOneWidget);
+  });
+
+  testWidgets('单品备注点一下加上', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await tapKey(t, 'product.2');
+    await tapKey(t, 'note.挑大的');
+    await typeKeys(t, '1');
+    await tapKey(t, 'key.ok');
+    expect(inCart('挑大的'), findsOneWidget);
+  });
+
+  testWidgets('分收货点：点组标题切换，加的货进对应组', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await pickBuyer(t, '5');
+    await tapKey(t, 'group.add');
+    await tapKey(t, 'point.pick.7');
+    await tapKey(t, 'product.2');
+    await typeKeys(t, '1');
+    await tapKey(t, 'key.ok');
+    await tapKey(t, 'group.add');
+    await tapKey(t, 'point.pick.8');
+    await tapKey(t, 'product.3');
+    await typeKeys(t, '1');
+    await tapKey(t, 'key.ok');
+    expect(find.byKey(const Key('group.7')), findsOneWidget);
+    expect(find.byKey(const Key('group.8')), findsOneWidget);
+    expect(find.textContaining('2 个收货点 · 2 样'), findsOneWidget);
+  });
+
+  testWidgets('数量没填就下单：提示，不往下走', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await tapKey(t, 'product.2');
+    await tapKey(t, 'editor.back');
+    await tapKey(t, 'settle');
+    expect(find.textContaining('还没填数量'), findsOneWidget);
+  });
+
+  testWidgets('多开一单：两张单互不影响，草稿重开程序还在', (t) async {
+    final server = shopServer();
+    await pumpApp(t, saved: loggedIn, server: server);
+    await tapKey(t, 'product.2');
+    await typeKeys(t, '1');
+    await tapKey(t, 'key.ok');
+    await tapKey(t, 'tab.new');
+    expect(inCart('鸡枞'), findsNothing);
+    await tapKey(t, 'tab.0');
+    expect(inCart('鸡枞'), findsOneWidget);
+    // 重开程序
+    await t.pumpWidget(const SizedBox());
+    await pumpApp(t, server: server, keepPrefs: true);
+    expect(inCart('鸡枞'), findsOneWidget);
+  });
+}

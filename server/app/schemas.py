@@ -254,6 +254,18 @@ class ResolvedPriceOut(BaseModel):
     source: str
 
 
+class PriceHint(BaseModel):
+    spec_id: int
+    unit: Unit
+    price: int
+    source: str  # pricelist / last
+
+
+class PriceHints(BaseModel):
+    last_specs: dict[int, int]  # 品名 id -> 上次买的规格 id
+    prices: list[PriceHint]
+
+
 # ---------- 票号 ----------
 
 
