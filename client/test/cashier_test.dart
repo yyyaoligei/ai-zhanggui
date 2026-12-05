@@ -125,10 +125,52 @@ void main() {
     expect(find.textContaining('2 个收货点 · 2 样'), findsOneWidget);
   });
 
+  testWidgets('点了货品没按确定就返回：不进单子', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await tapKey(t, 'product.2');
+    await typeKeys(t, '5');
+    await tapKey(t, 'editor.back');
+    expect(find.byKey(const Key('key.7')), findsNothing);
+    expect(inCart('鸡枞'), findsNothing);
+    expect(t.widget<Text>(find.byKey(const Key('cart.total'))).data, '¥0');
+  });
+
+  testWidgets('点了货品没按确定又点另一个：前一个不进单子', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await tapKey(t, 'product.2');
+    await typeKeys(t, '5');
+    await tapKey(t, 'product.3');
+    await typeKeys(t, '1');
+    await tapKey(t, 'key.ok');
+    expect(inCart('鸡枞'), findsNothing);
+    expect(inCart('干香菇'), findsOneWidget);
+  });
+
+  testWidgets('点了货品没按确定，重开程序：不在单子里', (t) async {
+    final server = shopServer();
+    await pumpApp(t, saved: loggedIn, server: server);
+    await tapKey(t, 'product.2');
+    await typeKeys(t, '5');
+    await t.pumpWidget(const SizedBox());
+    await pumpApp(t, server: server, keepPrefs: true);
+    expect(inCart('鸡枞'), findsNothing);
+  });
+
+  testWidgets('改已经在单子里的货，按返回：改动保留', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await tapKey(t, 'product.2');
+    await typeKeys(t, '5');
+    await tapKey(t, 'key.ok');
+    await t.tap(inCart('鸡枞').first);
+    await t.pumpAndSettle();
+    await tapKey(t, 'editor.back');
+    expect(inCart('5 斤'), findsOneWidget);
+  });
+
   testWidgets('数量没填就下单：提示，不往下走', (t) async {
     await pumpApp(t, saved: loggedIn, server: shopServer());
     await tapKey(t, 'product.2');
-    await tapKey(t, 'editor.back');
+    await tapKey(t, 'key.ok');
     await tapKey(t, 'settle');
     expect(find.textContaining('还没填数量'), findsOneWidget);
   });

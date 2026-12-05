@@ -19,7 +19,11 @@ class FakePrinter implements PrinterTransport {
 
 Map<String, dynamic> saved(int id, int ticket, {String status = 'credit', int version = 1, int buyerId = 5, String qty = '2'}) {
   final o = orderOut({
-    'buyer_id': buyerId, 'discount': 0, 'surcharge': 0, 'paid': status == 'paid' ? 13000 : 0, 'note': '',
+    'buyer_id': buyerId,
+    'discount': 0,
+    'surcharge': 0,
+    'paid': status == 'paid' ? 13000 : 0,
+    'note': '',
     'lines': [
       {'spec_id': 21, 'sell_unit': 'big', 'qty': qty, 'unit_price': 6500, 'note': '挑大的', 'point_id': 7},
       {'spec_id': 11, 'sell_unit': 'small', 'qty': '3', 'unit_price': 2300, 'note': '', 'point_id': 8},
@@ -42,11 +46,9 @@ Future<(FakeServer, FakePrinter)> pump(WidgetTester t) async {
   t.view.physicalSize = const Size(1280, 800);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  await t.pumpWidget(ProviderScope(overrides: [
-    prefsProvider.overrideWithValue(prefs),
-    adapterProvider.overrideWithValue(s),
-    printerTransportProvider.overrideWithValue(printer),
-  ], child: const AiZhangguiApp()));
+  await t.pumpWidget(
+    ProviderScope(overrides: [prefsProvider.overrideWithValue(prefs), adapterProvider.overrideWithValue(s), printerTransportProvider.overrideWithValue(printer)], child: const AiZhangguiApp()),
+  );
   await t.pumpAndSettle();
   await t.tap(find.byKey(const Key('nav.订单')));
   await t.pumpAndSettle();

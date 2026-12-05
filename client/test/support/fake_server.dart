@@ -22,9 +22,13 @@ class FakeServer implements HttpClientAdapter {
     final key = '${options.method} ${options.path}';
     final h = routes[key];
     final (code, body) = h == null ? (404, {'detail': 'Not Found'}) : h(options);
-    return ResponseBody.fromString(jsonEncode(body), code, headers: {
-      Headers.contentTypeHeader: [Headers.jsonContentType],
-    });
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      code,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
   }
 
   @override

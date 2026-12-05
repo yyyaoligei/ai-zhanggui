@@ -35,20 +35,34 @@ void main() {
     });
 
     test('开头按小数点补 0，开头多个 0 只留一个', () {
-      final k = Keypad()..press('.')..press('5');
+      final k = Keypad()
+        ..press('.')
+        ..press('5');
       expect(k.text, '0.5');
-      final k2 = Keypad()..press('0')..press('0')..press('7');
+      final k2 = Keypad()
+        ..press('0')
+        ..press('0')
+        ..press('7');
       expect(k2.text, '7');
     });
 
     test('退格删到空', () {
-      final k = Keypad()..press('1')..press('2')..backspace()..backspace()..backspace();
+      final k = Keypad()
+        ..press('1')
+        ..press('2')
+        ..backspace()
+        ..backspace()
+        ..backspace();
       expect(k.text, '');
       expect(k.value, 0);
     });
 
     test('累加：先称 12.5，再称 8，合计 20.5', () {
-      final k = Keypad()..press('1')..press('2')..press('.')..press('5');
+      final k = Keypad()
+        ..press('1')
+        ..press('2')
+        ..press('.')
+        ..press('5');
       k.accumulate();
       expect(k.text, '');
       expect(k.sumText, '12.5 +');
@@ -134,7 +148,9 @@ void main() {
 
     test('删一行后选中下一行；删光了就没有选中', () {
       final s = spec(pb: 1000);
-      final d = Draft()..add(product(s), s, price: 1000, source: 'default')..add(product(s), s, price: 1000, source: 'default');
+      final d = Draft()
+        ..add(product(s), s, price: 1000, source: 'default')
+        ..add(product(s), s, price: 1000, source: 'default');
       d.remove(0);
       expect(d.selected, 0);
       d.remove(0);
@@ -147,9 +163,7 @@ void main() {
       d.setQty(0, 2500);
       d.toggleNote(0, '挑大的');
       final j = d.toOrderLines();
-      expect(j.single, {
-        'spec_id': 1, 'sell_unit': 'small', 'qty': '2.5', 'unit_price': 2300, 'note': '挑大的', 'point_id': null,
-      });
+      expect(j.single, {'spec_id': 1, 'sell_unit': 'small', 'qty': '2.5', 'unit_price': 2300, 'note': '挑大的', 'point_id': null});
     });
 
     test('草稿能存成 JSON 再读回来（存单 / 程序重开不丢）', () {

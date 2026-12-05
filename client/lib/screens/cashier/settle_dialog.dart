@@ -435,7 +435,10 @@ class _SettleDialogState extends ConsumerState<SettleDialog> {
   Widget _right(bool credit) {
     Widget key(String id, Widget child, VoidCallback onTap) => Material(
       color: C.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: C.line)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: C.line),
+      ),
       child: InkWell(
         key: Key('skey.$id'),
         borderRadius: BorderRadius.circular(12),

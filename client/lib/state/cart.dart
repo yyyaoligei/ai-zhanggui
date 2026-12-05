@@ -73,7 +73,7 @@ class Keypad {
 }
 
 class CartLine {
-  CartLine({required this.product, required this.spec, required this.unit, this.qty = 0, this.price, this.source = 'none', this.note = '', this.pointId});
+  CartLine({required this.product, required this.spec, required this.unit, this.qty = 0, this.price, this.source = 'none', this.note = '', this.pointId, this.pending = false});
 
   factory CartLine.fromJson(Map<String, dynamic> j) {
     final p = Product.fromJson(j['product'] as Map<String, dynamic>);
@@ -86,10 +86,21 @@ class CartLine {
       source: j['source'] as String,
       note: j['note'] as String,
       pointId: j['point_id'] as int?,
+      pending: j['pending'] as bool? ?? false,
     );
   }
 
-  Map<String, dynamic> toJson() => {'product': product.toJson(), 'spec_id': spec.id, 'unit': unit, 'qty': qty, 'price': price, 'source': source, 'note': note, 'point_id': pointId};
+  Map<String, dynamic> toJson() => {
+    'product': product.toJson(),
+    'spec_id': spec.id,
+    'unit': unit,
+    'qty': qty,
+    'price': price,
+    'source': source,
+    'note': note,
+    'point_id': pointId,
+    if (pending) 'pending': true,
+  };
 
   final Product product;
   final Spec spec;
@@ -99,6 +110,9 @@ class CartLine {
   String source;
   String note;
   int? pointId;
+
+  /// 刚点的货，还没按「确定」：不算进单子，返回或点别的货就扔掉。
+  bool pending;
 
   String get unitName => spec.unitName(unit);
   int get amount => price == null ? 0 : lineAmount(qty, price!);
@@ -182,9 +196,16 @@ class Draft {
   bool get isEmpty => lines.isEmpty;
 
   int add(Product p, Spec s, {required int? price, required String source, String? unit}) {
-    lines.add(CartLine(product: p, spec: s, unit: unit ?? (s.hasSmall ? s.defaultSell : 'big'), price: price, source: source, pointId: activePoint));
+    lines.add(CartLine(product: p, spec: s, unit: unit ?? (s.hasSmall ? s.defaultSell : 'big'), price: price, source: source, pointId: activePoint, pending: true));
     selected = lines.length - 1;
     return selected!;
+  }
+
+  /// 扔掉还没确定的货。
+  void dropPending() {
+    final had = lines.any((l) => l.pending);
+    lines.removeWhere((l) => l.pending);
+    if (had) selected = null;
   }
 
   void setQty(int i, int milli) => lines[i].qty = milli;

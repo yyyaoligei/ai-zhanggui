@@ -15,13 +15,7 @@ Future<FakeServer> pumpApp(WidgetTester tester, {Map<String, Object> saved = con
   tester.view.physicalSize = const Size(1280, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
-      prefsProvider.overrideWithValue(prefs),
-      adapterProvider.overrideWithValue(server),
-    ],
-    child: const AiZhangguiApp(),
-  ));
+  await tester.pumpWidget(ProviderScope(overrides: [prefsProvider.overrideWithValue(prefs), adapterProvider.overrideWithValue(server)], child: const AiZhangguiApp()));
   await tester.pumpAndSettle();
   return server;
 }
