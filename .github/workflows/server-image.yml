@@ -1,6 +1,7 @@
 # 打服务器镜像包给 NAS 用：Actions → 「服务器镜像」→ Artifacts 里的 aizg-images，
 # 解压得到 aizg-images.tar，在 Portainer 的 Images → Import 里上传。
 # 包里同时带了数据库镜像 postgres:16-alpine，NAS 不用再联网下载。
+# 同时推到 ghcr.io/<owner>/aizg-server:latest（私有），NAS 登录 ghcr.io 后可直接拉取更新。
 name: 服务器镜像
 
 on:
@@ -12,6 +13,9 @@ on:
 jobs:
   image:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # 推到 ghcr.io（私有，跟代码仓库一样）
     steps:
       - uses: actions/checkout@v4
       - name: 打镜像
@@ -20,6 +24,14 @@ jobs:
           docker pull --platform linux/amd64 postgres:16-alpine
           docker save aizg-server:latest postgres:16-alpine -o aizg-images.tar
           ls -lh aizg-images.tar
+      - name: 推到 ghcr.io（NAS 可以直接拉）
+        run: |
+          IMG=ghcr.io/$(echo "${{ github.repository_owner }}" | tr 'A-Z' 'a-z')/aizg-server
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag aizg-server:latest $IMG:latest
+          docker tag aizg-server:latest $IMG:${GITHUB_SHA::7}
+          docker push $IMG:latest
+          docker push $IMG:${GITHUB_SHA::7}
       - uses: actions/upload-artifact@v4
         with:
           name: aizg-images
