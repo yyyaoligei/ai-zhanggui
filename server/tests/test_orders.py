@@ -155,3 +155,10 @@ def test_cashier_limits(client, goods):
     assert client.post("/orders", json={"lines": [line(goods["xg"])]}, headers=h).status_code == 200
     assert client.get("/buyers", headers={"Authorization": "Bearer bad"}).status_code == 401
     assert client.post("/auth/login", json={"name": "妈妈", "pin": "0000"}).status_code == 401
+
+
+def test_summary_unpaid_orders_show_goods(client, goods):
+    b = buyer(client)
+    ok(client.post("/orders", json={"buyer_id": b["id"], "lines": [line(goods["xg"], "2"), line(goods["big"], "3")]}))
+    s = ok(client.get(f"/buyers/{b['id']}/summary"))
+    assert s["unpaid_orders"][0]["goods"] == "香菇 2件、金针菇(大包) 3包"

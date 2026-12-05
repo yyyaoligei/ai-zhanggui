@@ -127,6 +127,15 @@ class Cashier extends Notifier<int> {
     _bump();
   }
 
+  /// 别的页面改了买家（还款、改资料）后刷新欠款。
+  Future<void> refreshBuyer(int id) => _loadBuyer(id);
+
+  /// 买家页「给他开单」：当前单是空的就用它，不然新开一单。
+  Future<void> sellTo(Buyer b) async {
+    if (!draft.isEmpty || draft.isEdit || draft.buyerId != null) newTab();
+    await setBuyer(b);
+  }
+
   Future<void> setBuyer(Buyer? b) async {
     draft.setBuyer(b?.id, b?.name ?? '临时客户');
     if (b != null) buyers[b.id] = b;

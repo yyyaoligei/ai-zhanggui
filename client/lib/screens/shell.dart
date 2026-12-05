@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/session.dart';
 import '../theme.dart';
+import 'buyers_screen.dart';
 import 'cashier/cashier_screen.dart';
 import 'me_screen.dart';
 import 'orders_screen.dart';
@@ -19,7 +20,7 @@ final navItems = <NavItem>[
   NavItem('收银', Icons.point_of_sale_outlined, (_) => const CashierScreen()),
   NavItem('识图', Icons.document_scanner_outlined, (_) => const PlaceholderScreen('识图开单', '第 4 步做')),
   NavItem('订单', Icons.receipt_long_outlined, (_) => const OrdersScreen()),
-  NavItem('买家', Icons.people_outline, (_) => const PlaceholderScreen('买家', '本步任务 6')),
+  NavItem('买家', Icons.people_outline, (_) => const BuyersScreen()),
   NavItem('货品', Icons.inventory_2_outlined, (_) => const PlaceholderScreen('货品', '本步任务 7')),
   NavItem('入库', Icons.move_to_inbox_outlined, (_) => const PlaceholderScreen('采购入库', '第 4 步做')),
   NavItem('统计', Icons.bar_chart_outlined, (_) => const PlaceholderScreen('统计', '第 4 步做')),

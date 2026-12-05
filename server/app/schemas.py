@@ -111,6 +111,7 @@ class UnpaidOrder(BaseModel):
     receivable: int
     unpaid: int
     days: int
+    goods: str = ""  # 「牛肝菌 3件、鸡枞 8斤」
 
 
 class BuyerSummary(BaseModel):
