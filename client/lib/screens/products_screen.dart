@@ -390,13 +390,15 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
           note = '保存好了，成本没改';
         }
       }
+      // 改成本是在存货品之后单独改的，所以重新读一遍，界面显示服务器上的最新数据
+      final fresh = await api.get('/products/${r['id']}') as Map<String, dynamic>;
       if (!mounted) return;
       setState(() {
-        p = r;
-        specs = _specsOf(r);
+        p = fresh;
+        specs = _specsOf(fresh);
       });
       _say(note);
-      widget.onSaved(r);
+      widget.onSaved(fresh);
     } on ApiError catch (e) {
       _say(e.message, warn: true);
     } finally {
