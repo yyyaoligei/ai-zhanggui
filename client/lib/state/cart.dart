@@ -153,12 +153,17 @@ class Draft {
         ..lines.addAll([for (final l in (j['lines'] as List)) CartLine.fromJson(l as Map<String, dynamic>)])
         ..activePoint = j['active_point'] as int?
         ..orderNote = j['order_note'] as String? ?? ''
-        ..offlineId = j['offline_id'] as String?;
+        ..offlineId = j['offline_id'] as String?
+        ..origPaid = j['orig_paid'] as int? ?? 0
+        ..origUnpaid = j['orig_unpaid'] as int? ?? 0
+        ..origDiscount = j['orig_discount'] as int? ?? 0
+        ..origSurcharge = j['orig_surcharge'] as int? ?? 0;
 
   Map<String, dynamic> toJson() => {
         'buyer_id': buyerId, 'buyer_name': buyerName, 'editing_order_id': editingOrderId, 'ticket_no': ticketNo,
         'lines': [for (final l in lines) l.toJson()], 'active_point': activePoint, 'order_note': orderNote,
         'offline_id': offlineId,
+        'orig_paid': origPaid, 'orig_unpaid': origUnpaid, 'orig_discount': origDiscount, 'orig_surcharge': origSurcharge,
       };
 
   int? buyerId;
@@ -172,6 +177,15 @@ class Draft {
 
   /// 下单时给服务器的编号：网断了重发也只会有一张单。第一次下单时生成。
   String? offlineId;
+
+  // 改单时原单的钱，结算框用来算「之前欠」和默认值
+  int origPaid = 0;
+  int origUnpaid = 0;
+  int origDiscount = 0;
+  int origSurcharge = 0;
+
+  bool get isEdit => editingOrderId != null;
+  String get tabLabel => isEdit ? '改#$ticketNo $buyerName' : buyerName;
 
   int get total => lines.fold(0, (a, l) => a + l.amount);
   bool get isEmpty => lines.isEmpty;

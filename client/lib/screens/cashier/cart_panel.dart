@@ -52,7 +52,7 @@ class CartPanel extends ConsumerWidget {
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text('单${i + 1} ${c.drafts[i].buyerName}',
+                    Text('单${i + 1} ${c.drafts[i].tabLabel}',
                         style: TextStyle(fontWeight: i == c.current ? FontWeight.w600 : FontWeight.w400, color: i == c.current ? C.text : _muted)),
                     if (c.drafts.length > 1) ...[
                       const SizedBox(width: 4),

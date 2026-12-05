@@ -47,7 +47,18 @@ class _SettleDialogState extends ConsumerState<SettleDialog> {
     super.initState();
     final b = c.buyer;
     final walkIn = c.draft.buyerId == null;
-    calc = SettleCalc(goods: c.draft.total, cash: walkIn || (b?.isCash ?? false), prevDebt: b?.debt ?? 0);
+    final d = c.draft;
+    // 改单：之前欠里不算这张单原来欠的；实收、优惠照原单
+    calc = SettleCalc(goods: d.total, cash: walkIn || (b?.isCash ?? false), prevDebt: (b?.debt ?? 0) - (d.isEdit ? d.origUnpaid : 0));
+    if (d.isEdit) {
+      calc.setPaid(d.origPaid);
+      if (d.origSurcharge > 0) {
+        calc.adjustMode = 'surcharge';
+        calc.setAdjust(d.origSurcharge);
+      } else {
+        calc.setAdjust(d.origDiscount);
+      }
+    }
     printReceipt = ref.read(prefsProvider).getBool('print_receipt') ?? true;
     byItem = b?.labelByItem ?? false;
     byPoint = b?.labelByPoint ?? false;
@@ -447,10 +458,12 @@ class _DoneDialogState extends State<_DoneDialog> {
                 : () async {
                     setState(() => busy = true);
                     final e = await widget.onPrint!();
-                    if (mounted) setState(() {
-                      busy = false;
-                      error = e;
-                    });
+                    if (mounted) {
+                      setState(() {
+                        busy = false;
+                        error = e;
+                      });
+                    }
                   },
             child: Text(error == null ? '再打一张小票' : '再打一次'),
           ),

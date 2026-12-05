@@ -76,6 +76,38 @@ class Cashier extends Notifier<int> {
     _bump();
   }
 
+  /// 改单：把服务器上的订单放进一个新标签页。catalog 里找不到的规格（停用了）不能改。
+  void openForEdit(Map<String, dynamic> order, List<Product> catalog) {
+    final specs = {for (final p in catalog) for (final s in p.specs) s.id: (p, s)};
+    final d = Draft(buyerId: order['buyer_id'] as int, buyerName: order['buyer_name'] as String, editingOrderId: order['id'] as int, ticketNo: order['ticket_no'] as int)
+      ..origPaid = order['paid'] as int
+      ..origUnpaid = order['unpaid'] as int
+      ..origDiscount = order['discount'] as int
+      ..origSurcharge = order['surcharge'] as int
+      ..orderNote = (order['note'] as String?) ?? '';
+    final lines = [...(order['lines'] as List).cast<Map<String, dynamic>>()]..sort((a, b) => (a['line_no'] as int).compareTo(b['line_no'] as int));
+    for (final l in lines) {
+      final ps = specs[l['spec_id']];
+      if (ps == null) throw ApiError('${l['product_name']} 这个货品已经停用，不能改单');
+      d.lines.add(CartLine(
+        product: ps.$1,
+        spec: ps.$2,
+        unit: l['sell_unit'] as String,
+        qty: Qty.parse(l['qty'].toString()),
+        price: l['unit_price'] as int,
+        source: 'manual',
+        note: (l['note'] as String?) ?? '',
+        pointId: l['point_id'] as int?,
+      ));
+    }
+    d.activePoint = d.lines.isEmpty ? null : d.lines.first.pointId;
+    keypad = null;
+    drafts.add(d);
+    current = drafts.length - 1;
+    _bump();
+    _loadBuyer(d.buyerId!);
+  }
+
   /// 下单成功后：关掉这张单。
   void finishCurrent() => closeTab(current);
 
