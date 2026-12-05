@@ -14,7 +14,6 @@ import '../../widgets/dialog.dart';
 const _bg = Color(0xFFF4F4F5);
 const _muted = Color(0xFF71717A);
 const _ink = Color(0xFF3F3F46);
-const _keyColor = C.key;
 
 String _n(int fen) => money(fen).substring(fen < 0 ? 2 : 1);
 
@@ -174,13 +173,13 @@ class _SettleDialogState extends ConsumerState<SettleDialog> {
                     width: 48,
                     height: 48,
                     child: Material(
-                      color: _keyColor,
+                      color: _bg,
                       borderRadius: BorderRadius.circular(12),
                       child: InkWell(
                         key: const Key('settle.close'),
                         borderRadius: BorderRadius.circular(12),
                         onTap: busy ? null : () => Navigator.pop(context),
-                        child: const Icon(Icons.close, color: Colors.white),
+                        child: const Icon(FLucideIcons.x, color: C.text, size: 22),
                       ),
                     ),
                   ),
@@ -286,7 +285,7 @@ class _SettleDialogState extends ConsumerState<SettleDialog> {
       child: Container(
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(color: on ? _keyColor : Colors.transparent, borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: on ? C.accent : Colors.transparent, borderRadius: BorderRadius.circular(8)),
         child: Center(
           widthFactor: 1,
           child: Text(label, style: TextStyle(fontSize: 16, color: on ? Colors.white : _ink)),
@@ -420,11 +419,11 @@ class _SettleDialogState extends ConsumerState<SettleDialog> {
         decoration: BoxDecoration(
           color: on ? const Color(0xFFF4F4F5) : C.surface,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: on ? C.accent : const Color(0xFFD4D4D8)),
+          border: Border.all(color: on ? C.accent : C.line),
         ),
         child: Row(
           children: [
-            Icon(on ? Icons.check_box : Icons.check_box_outline_blank, size: 20, color: on ? C.accent : _muted),
+            Icon(on ? FLucideIcons.squareCheck : FLucideIcons.square, size: 20, color: on ? C.accent : _muted),
             const SizedBox(width: 8),
             Text(label, style: const TextStyle(fontSize: 15)),
           ],
@@ -435,15 +434,15 @@ class _SettleDialogState extends ConsumerState<SettleDialog> {
 
   Widget _right(bool credit) {
     Widget key(String id, Widget child, VoidCallback onTap) => Material(
-      color: _keyColor,
-      borderRadius: BorderRadius.circular(12),
+      color: C.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: C.line)),
       child: InkWell(
         key: Key('skey.$id'),
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Center(
           child: DefaultTextStyle.merge(
-            style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w600),
+            style: const TextStyle(color: C.text, fontSize: 28, fontWeight: FontWeight.w500, fontFeatures: tabular),
             child: child,
           ),
         ),
@@ -469,7 +468,7 @@ class _SettleDialogState extends ConsumerState<SettleDialog> {
         gap,
         row([digit('1'), digit('2'), digit('3')]),
         gap,
-        row([digit('0'), key('.', const Text('.'), () => _press((p) => p.press('.'))), key('back', const Icon(Icons.backspace_outlined, color: Colors.white), () => _press((p) => p.backspace()))]),
+        row([digit('0'), key('.', const Text('.'), () => _press((p) => p.press('.'))), key('back', const Icon(FLucideIcons.delete, color: C.text, size: 26), () => _press((p) => p.backspace()))]),
         gap,
         SizedBox(
           height: 64,
