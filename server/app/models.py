@@ -243,6 +243,8 @@ class OrderLine(Base):
     spec_id: Mapped[int] = mapped_column(ForeignKey("spec.id"))
     sell_unit: Mapped[str] = mapped_column(String(8))  # big / small
     unit_name: Mapped[str] = mapped_column(String(8))  # 开单当时的单位名，打印用
+    product_name: Mapped[str] = mapped_column(String(64), default="")  # 开单当时的品名，以后改名旧单不变
+    spec_name: Mapped[str] = mapped_column(String(32), default="")  # 开单当时的规格名
     qty: Mapped[Decimal] = mapped_column(QTY)
     unit_price: Mapped[int] = mapped_column(Integer)  # 分
     amount: Mapped[int] = mapped_column(Integer)  # 分

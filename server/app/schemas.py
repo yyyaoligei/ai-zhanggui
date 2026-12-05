@@ -177,6 +177,7 @@ class SpecOut(ORM):
     stock: Decimal = Decimal(0)  # 小单位
     price_big: int | None = None  # 按公式算出的默认价
     price_small: int | None = None
+    locked: bool = False  # 开过单：单位和换算不能再改
 
 
 class ProductIn(BaseModel):

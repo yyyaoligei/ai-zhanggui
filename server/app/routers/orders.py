@@ -37,8 +37,8 @@ def order_out(db: Session, o: Order) -> OrderOut:
         lines.append(
             LineOut.model_validate(ln).model_copy(
                 update={
-                    "product_name": spec.product.name,
-                    "spec_name": spec.name,
+                    "product_name": ln.product_name or spec.product.name,
+                    "spec_name": ln.spec_name if ln.product_name else spec.name,
                     "point_name": pt.name if pt else None,
                 }
             )

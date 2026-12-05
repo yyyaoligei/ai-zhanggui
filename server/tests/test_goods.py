@@ -69,3 +69,38 @@ def test_note_presets_setting(client):
     assert s["note_presets"] == ["挑大的", "分开装", "要新鲜的", "晚点来拿"]
     s = ok(client.put("/settings", json={"note_presets": ["打冰"]}))
     assert s["note_presets"] == ["打冰"]
+
+
+def _put_body(p, **spec0):
+    specs = [{k: v for k, v in s.items() if k not in ("stock", "price_big", "price_small", "product_id", "locked")} for s in p["specs"]]
+    specs[0].update(spec0)
+    return {"name": p["name"], "category_id": p["category_id"], "specs": specs}
+
+
+def test_spec_locked_after_order(client, goods):
+    p = goods["product"]
+    assert p["specs"][0]["locked"] is False
+    ok(client.post("/orders", json={"lines": [{"spec_id": goods["big"], "qty": "1"}]}))
+    p = ok(client.get(f"/products/{p['id']}"))
+    assert p["specs"][0]["locked"] is True
+    assert p["specs"][1]["locked"] is False
+    # 开过单：单位、换算不能改
+    for change in ({"per_big": "12"}, {"big_unit": "箱"}, {"small_unit": "袋"}):
+        r = client.put(f"/products/{p['id']}", json=_put_body(p, **change))
+        assert r.status_code == 400, change
+        assert "开过单" in r.json()["detail"]
+    # 名字、斤数、公式、默认卖法照样能改
+    ok(client.put(f"/products/{p['id']}", json={**_put_body(p, name="大大包", small_jin="6", big_value="1.5", default_sell="big"), "name": "金针菇王"}))
+    # 没开过单的规格随便改
+    body = _put_body(p)
+    body["specs"][1]["per_big"] = "50"
+    ok(client.put(f"/products/{p['id']}", json=body))
+
+
+def test_order_keeps_names_at_order_time(client, goods):
+    o = ok(client.post("/orders", json={"lines": [{"spec_id": goods["big"], "qty": "1"}]}))
+    p = ok(client.get(f"/products/{goods['product']['id']}"))
+    ok(client.put(f"/products/{p['id']}", json={**_put_body(p, name="特大包"), "name": "金针菇王"}))
+    o = ok(client.get(f"/orders/{o['id']}"))
+    assert o["lines"][0]["product_name"] == "金针菇"
+    assert o["lines"][0]["spec_name"] == "大包"

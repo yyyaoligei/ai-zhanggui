@@ -135,6 +135,8 @@ def _build(db: Session, data: OrderIn, buyer: Buyer, on: date) -> tuple[list[Ord
                 spec_id=spec.id,
                 sell_unit=unit,
                 unit_name=spec.big_unit if unit == "big" else spec.small_unit,
+                product_name=spec.product.name,
+                spec_name=spec.name,
                 qty=li.qty,
                 unit_price=price,
                 amount=amount,

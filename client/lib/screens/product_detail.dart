@@ -169,6 +169,11 @@ class ProductDetail extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
+          if (s['locked'] == true)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 4),
+              child: Text('已经开过单，单位和换算不能改', style: TextStyle(fontSize: 12, color: _muted)),
+            ),
           _kv('单位', hasSmall ? '$big / $small' : big),
           if (conv.isNotEmpty) _kv('换算', conv),
           if (hasSmall) _kv('开单默认', '按${s['default_sell'] == 'small' ? small : big}'),

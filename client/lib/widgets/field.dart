@@ -20,6 +20,7 @@ class AppField extends StatelessWidget {
     this.prefixIcon,
     this.style,
     this.maxLines = 1,
+    this.enabled = true,
   });
 
   final TextEditingController? controller;
@@ -34,6 +35,7 @@ class AppField extends StatelessWidget {
   final IconData? prefixIcon;
   final TextStyle? style;
   final int? maxLines;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) => FTextField(
@@ -46,6 +48,7 @@ class AppField extends StatelessWidget {
     autofocus: autofocus,
     obscureText: obscureText,
     maxLines: maxLines,
+    enabled: enabled,
     // 想要大字（比如还款金额）就把 style 的字号、粗细、颜色套到所有状态上
     style: style == null
         ? const .context()
