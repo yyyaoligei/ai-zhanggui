@@ -395,15 +395,22 @@ class _SettleDialogState extends ConsumerState<SettleDialog> {
             Expanded(child: _check('按收货点', byPoint, (v) => setState(() => byPoint = v), const Key('settle.label.point'))),
           ],
         ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              error!,
-              key: const Key('settle.error'),
-              style: const TextStyle(color: C.warn, fontSize: 15),
-            ),
+        // 错误提示的位置一直留着，弹窗不会突然变高
+        SizedBox(
+          height: 32,
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: error == null
+                ? null
+                : Text(
+                    error!,
+                    key: const Key('settle.error'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: C.warn, fontSize: 15),
+                  ),
           ),
+        ),
       ],
     );
   }
@@ -551,7 +558,20 @@ class _DoneDialogState extends State<_DoneDialog> {
             key: const Key('done.ticket'),
             style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
           ),
-          if (error != null) ...[const SizedBox(height: 12), Text('小票没打出来：$error', style: const TextStyle(color: C.warn))],
+          SizedBox(
+            height: 32,
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: error == null
+                  ? null
+                  : Text(
+                      '小票没打出来：$error',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: C.warn),
+                    ),
+            ),
+          ),
         ],
       ),
       actions: [

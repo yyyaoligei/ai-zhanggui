@@ -518,12 +518,35 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
           _chip('成本+', f.mode == 'add', () => set('add'), Key('spec.${k}Mode.$i.add')),
           _chip('固定', f.mode == 'fixed', () => set('fixed'), Key('spec.${k}Mode.$i.fixed')),
           const SizedBox(width: 6),
-          if (f.mode != 'none') ...[
-            _field(f.mode == 'mul' ? '倍数' : '元', f.value, Key('spec.${k}Value.$i'), number: true, width: 88),
-            const SizedBox(width: 10),
-            _chip('向上凑整', f.round == 'up', () => setState(() => f.round = 'up'), Key('spec.${k}Round.$i.up')),
-            _chip('向下', f.round == 'down', () => setState(() => f.round = 'down'), Key('spec.${k}Round.$i.down')),
-          ],
+          // 选「不设」时这块只是看不见、位置照占，切换时整行不跳
+          Visibility(
+            visible: f.mode != 'none',
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: AppField(
+                    key: Key('spec.${k}Value.$i'),
+                    controller: f.value,
+                    inputFormatters: _numFmt,
+                    onChanged: (_) => setState(() {}),
+                    hint: switch (f.mode) {
+                      'mul' => '乘几倍',
+                      'add' => '加几元',
+                      _ => '几元',
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                _chip('向上凑整', f.round == 'up', () => setState(() => f.round = 'up'), Key('spec.${k}Round.$i.up')),
+                _chip('向下', f.round == 'down', () => setState(() => f.round = 'down'), Key('spec.${k}Round.$i.down')),
+              ],
+            ),
+          ),
           const SizedBox(width: 8),
           Text(
             result,
@@ -580,7 +603,11 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
             const SizedBox(height: 10),
             Row(
               children: [
+                // 小单位一填，换算框接在最后面出现，前面的框不挪位置
                 _field('大单位', s.big, Key('spec.big.$i'), hint: '件', width: 96),
+                const SizedBox(width: 10),
+                _field('${s.bigName}成本（元）', s.cost, Key('spec.cost.$i'), number: true, width: 120),
+                if (isNew) ...[const SizedBox(width: 10), _field('现有库存（${s.hasSmall ? s.smallName : s.bigName}）', s.stock, Key('spec.stock.$i'), number: true, width: 130)],
                 const SizedBox(width: 10),
                 _field('小单位', s.small, Key('spec.small.$i'), hint: '没有就空着', width: 110),
                 if (s.hasSmall) ...[
@@ -589,9 +616,6 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
                   const SizedBox(width: 10),
                   _field('1${s.smallName}=几斤', s.jin, Key('spec.jin.$i'), number: true, hint: '看斤数用', width: 120),
                 ],
-                const SizedBox(width: 10),
-                _field('${s.bigName}成本（元）', s.cost, Key('spec.cost.$i'), number: true, width: 120),
-                if (isNew) ...[const SizedBox(width: 10), _field('现有库存（${s.hasSmall ? s.smallName : s.bigName}）', s.stock, Key('spec.stock.$i'), number: true, width: 130)],
               ],
             ),
             if (s.hasSmall)

@@ -19,7 +19,8 @@ class ProductGrid extends StatelessWidget {
       );
     }
     return GridView.builder(
-      padding: const EdgeInsets.only(bottom: 16),
+      // 右边留出滚动条的位置，滚动条不压在卡片上
+      padding: const EdgeInsets.only(right: 14, bottom: 16),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 92),
       itemCount: products.length,
       itemBuilder: (_, i) => _ProductCard(product: products[i], hints: hints, onTap: (r) => onTap(products[i], r)),
