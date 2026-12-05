@@ -143,6 +143,8 @@ void main() {
     await tap(t, 'buyer.5');
     await tap(t, 'unpaid.97');
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/09-买家.png'));
+    await tap(t, 'buyer.pay');
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/13-还款.png'));
   });
 
   testWidgets('货品', (t) async {
