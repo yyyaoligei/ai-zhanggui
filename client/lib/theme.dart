@@ -62,7 +62,8 @@ ThemeData buildTheme() {
 String yuan(int fen) {
   final neg = fen < 0;
   final a = fen.abs();
-  final s = a % 100 == 0 ? '${a ~/ 100}' : (a / 100).toStringAsFixed(2);
+  var s = a % 100 == 0 ? '${a ~/ 100}' : (a / 100).toStringAsFixed(2);
+  if (s.contains('.')) s = s.replaceAll(RegExp(r'0+$'), '');
   return neg ? '-$s' : s;
 }
 

@@ -408,17 +408,54 @@ class _SettleDialogState extends ConsumerState<SettleDialog> {
   }
 }
 
-/// 下单成功的提示：票号，打小票。
-Future<void> showDone(BuildContext context, Map<String, dynamic> order, {Future<void> Function()? onPrint}) {
-  return showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
+/// 下单成功的提示：票号；小票没打出来就显示原因，可以再打。
+Future<void> showDone(BuildContext context, Map<String, dynamic> order, {String? printError, Future<String?> Function()? onPrint}) {
+  return showDialog<void>(context: context, builder: (_) => _DoneDialog(order: order, printError: printError, onPrint: onPrint));
+}
+
+class _DoneDialog extends StatefulWidget {
+  const _DoneDialog({required this.order, this.printError, this.onPrint});
+  final Map<String, dynamic> order;
+  final String? printError;
+  final Future<String?> Function()? onPrint;
+
+  @override
+  State<_DoneDialog> createState() => _DoneDialogState();
+}
+
+class _DoneDialogState extends State<_DoneDialog> {
+  late String? error = widget.printError;
+  bool busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
       title: const Text('下单成功'),
-      content: Text('票号 ${order['ticket_no']}', key: const Key('done.ticket'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600)),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('票号 ${widget.order['ticket_no']}', key: const Key('done.ticket'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600)),
+        if (error != null) ...[
+          const SizedBox(height: 12),
+          Text('小票没打出来：$error', style: const TextStyle(color: C.warn)),
+        ],
+      ]),
       actions: [
-        if (onPrint != null) OutlinedButton(key: const Key('done.print'), onPressed: onPrint, child: const Text('再打一张小票')),
-        FilledButton(key: const Key('done.ok'), onPressed: () => Navigator.pop(ctx), child: const Text('好')),
+        if (widget.onPrint != null)
+          OutlinedButton(
+            key: const Key('done.print'),
+            onPressed: busy
+                ? null
+                : () async {
+                    setState(() => busy = true);
+                    final e = await widget.onPrint!();
+                    if (mounted) setState(() {
+                      busy = false;
+                      error = e;
+                    });
+                  },
+            child: Text(error == null ? '再打一张小票' : '再打一次'),
+          ),
+        FilledButton(key: const Key('done.ok'), onPressed: () => Navigator.pop(context), child: const Text('好')),
       ],
-    ),
-  );
+    );
+  }
 }

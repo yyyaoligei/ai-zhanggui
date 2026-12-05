@@ -26,7 +26,7 @@ Future<FakeServer> openSettle(WidgetTester t, {String? buyer, List<Map<String, d
   s.on('POST /orders', (r) {
     bodies?.add(Map<String, dynamic>.from(r.data is String ? jsonDecode(r.data as String) as Map : r.data as Map));
     no++;
-    return (200, {'id': no, 'ticket_no': no, 'version': 1, 'status': 'credit'});
+    return (200, orderOut(r.data as Map, no));
   });
   await pumpApp(t, saved: loggedIn, server: s);
   if (buyer != null) {

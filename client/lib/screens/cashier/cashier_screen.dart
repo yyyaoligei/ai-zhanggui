@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_client.dart';
 import '../../models.dart';
+import '../../printing/printer.dart';
 import '../../state/cashier.dart';
 import '../../state/catalog.dart';
 import '../../theme.dart';
@@ -110,7 +111,21 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
   Future<void> _openSettle(BuildContext context) async {
     final order = await showSettle(context);
     if (order == null || !context.mounted) return;
-    await showDone(context, order);
+    final printer = ref.read(printServiceProvider);
+    Future<String?> print() async {
+      try {
+        await printer.printOrder(order);
+        return null;
+      } on PrinterError catch (e) {
+        return e.message;
+      } on ApiError catch (e) {
+        return e.message;
+      }
+    }
+
+    final err = order['print_receipt'] == true ? await print() : null;
+    if (!context.mounted) return;
+    await showDone(context, order, printError: err, onPrint: print);
   }
 
   Widget _categories(List<Category> cats) {

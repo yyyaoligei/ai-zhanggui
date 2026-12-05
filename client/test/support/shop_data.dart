@@ -55,3 +55,35 @@ FakeServer shopServer() {
 const loggedIn = <String, Object>{
   'server': 'http://192.168.1.5:8000', 'token': 'tok', 'staff_name': '妈妈', 'staff_role': 'cashier', 'staff_id': 2,
 };
+
+/// 照服务器的样子，把下单请求变成 OrderOut（够打小票用）。
+Map<String, dynamic> orderOut(Map body, int no) {
+  final specs = {for (final p in products) for (final s in p['specs'] as List) (s as Map)['id']: (p, s)};
+  var i = 0;
+  final lines = [
+    for (final l in body['lines'] as List)
+      () {
+        i++;
+        final (p, s) = specs[l['spec_id']]!;
+        final unit = l['sell_unit'] == 'small' ? s['small_unit'] : s['big_unit'];
+        final qtyMilli = (double.parse(l['qty'] as String) * 1000).round();
+        final amount = ((qtyMilli * (l['unit_price'] as int) + 50000) ~/ 100000) * 100;
+        return {
+          'id': i, 'line_no': i, 'point_id': l['point_id'], 'spec_id': l['spec_id'], 'sell_unit': l['sell_unit'],
+          'unit_name': unit, 'qty': l['qty'], 'unit_price': l['unit_price'], 'amount': amount, 'unit_cost': null,
+          'price_source': 'manual', 'note': l['note'] ?? '', 'label_copies': 1, 'product_name': p['name'],
+          'spec_name': s['name'], 'point_name': l['point_id'] == null ? null : (l['point_id'] == 7 ? '天地' : '万象'),
+        };
+      }(),
+  ];
+  final goods = lines.fold<int>(0, (a, l) => a + (l['amount'] as int));
+  final rec = goods - (body['discount'] as int) + (body['surcharge'] as int);
+  final paid = body['paid'] as int;
+  return {
+    'id': no, 'ticket_no': no, 'version': 1, 'buyer_id': body['buyer_id'] ?? 99, 'buyer_name': '四膳鲜',
+    'created_at': '2026-12-05T05:41:00Z', 'order_date': '2026-12-05', 'goods_total': goods, 'discount': body['discount'],
+    'surcharge': body['surcharge'], 'extra_fee': 0, 'receivable': rec, 'paid': paid, 'unpaid': rec - paid,
+    'status': rec - paid > 0 ? 'credit' : 'paid', 'note': body['note'] ?? '', 'staff_id': 2, 'source': 'manual',
+    'device_id': 'pc', 'offline_id': body['offline_id'], 'print_labels': body['print_labels'] ?? {}, 'lines': lines,
+  };
+}
