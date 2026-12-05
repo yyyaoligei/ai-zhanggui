@@ -56,6 +56,11 @@ void main() {
       final server = await startShotServer(c, port: 0, dir: Directory.systemTemp.createTempSync().path);
       addTearDown(() => server?.close(force: true));
       expect(server!.address.isLoopback, isTrue);
+      // 第二个绑同一个端口会失败，要自动换一个
+      final second = await startShotServer(c, port: server.port, dir: Directory.systemTemp.createTempSync().path);
+      addTearDown(() => second?.close(force: true));
+      expect(second, isNotNull);
+      expect(second!.port, isNot(server.port));
       // flutter_test 默认把 HttpClient 换成假的，这里要真连
       final saved = HttpOverrides.current;
       HttpOverrides.global = null;

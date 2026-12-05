@@ -15,7 +15,7 @@ final shotBoundary = GlobalKey(debugLabel: 'shotBoundary');
 
 /// 开发预览版专用：让 AI 看到真实画面。正式版（release）不启动。
 ///
-/// 只听本机 127.0.0.1:8770，外面的机器连不上：
+/// 只听本机 127.0.0.1，默认 8770（被占就换，实际地址写在 .shots/port.txt），外面的机器连不上：
 /// - GET /pages             导航页列表和当前页
 /// - GET /keys              当前画面上能点的东西（带 Key 的控件）
 /// - GET /go?page=订单       切到某一页
@@ -140,14 +140,24 @@ class ShotApi {
 /// 开 HTTP 服务。只在 debug 的桌面版里调。
 Future<HttpServer?> startShotServer(ProviderContainer container, {int port = 8770, String dir = '.shots'}) async {
   final api = ShotApi(container);
-  final HttpServer server;
-  try {
-    server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
-  } catch (e) {
-    debugPrint('截图接口没开起来：$e');
-    return null;
+  // Windows 常把一段端口保留给 WSL/Hyper-V（报 errno 10013），绑不上就换下一个，最后让系统随便给一个
+  HttpServer? server;
+  for (final p in [port, if (port != 0) ...[18770, 28770, 38770, 0]]) {
+    try {
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, p);
+      break;
+    } catch (e) {
+      debugPrint('截图接口端口 $p 用不了：$e');
+    }
   }
-  debugPrint('截图接口：http://127.0.0.1:$port/pages');
+  if (server == null) return null;
+  final url = 'http://127.0.0.1:${server.port}';
+  try {
+    final f = File('$dir/port.txt');
+    await f.parent.create(recursive: true);
+    await f.writeAsString(url);
+  } catch (_) {}
+  debugPrint('截图接口：$url/pages （地址也写在 $dir/port.txt）');
   server.listen((req) async {
     final q = req.uri.queryParameters;
     final res = req.response;

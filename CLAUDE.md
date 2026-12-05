@@ -18,7 +18,7 @@
 
 ## 看真实画面（开发预览版）
 
-debug 桌面版启动时开一个只听本机的截图接口 `http://127.0.0.1:8770`（代码 client/lib/dev/shot_api.dart，release 不带）：
+debug 桌面版启动时开一个只听本机的截图接口 `http://127.0.0.1:8770`（被 Windows 保留就自动换端口，实际地址写在 client/.shots/port.txt）（代码 client/lib/dev/shot_api.dart，release 不带）：
 `/pages`、`/keys`、`/go?page=订单`、`/tap?key=nav.订单`、`/back`、`/shot?page=订单&name=xx&scale=1`（返回 PNG，同时存到 client/.shots/xx.png，已 gitignore）。
 在用户电脑上用 `curl -o x.png "http://127.0.0.1:8770/shot?page=..."` 或直接读 client/.shots/。
 
