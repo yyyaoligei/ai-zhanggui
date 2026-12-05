@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/session.dart';
+import '../motion.dart';
 import '../theme.dart';
 import 'buyers_screen.dart';
 import 'cashier/cashier_screen.dart';
@@ -64,7 +65,7 @@ class Shell extends ConsumerWidget {
               ],
             ),
           ),
-          Expanded(child: navItems[idx].builder(context)),
+          Expanded(child: FadeSwitch(child: KeyedSubtree(key: ValueKey(idx), child: navItems[idx].builder(context)))),
         ],
       ),
     );
@@ -81,9 +82,12 @@ class _NavButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: active ? C.accent : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+      child: AnimatedContainer(
+        duration: Motion.press,
+        curve: Motion.ease,
+        decoration: BoxDecoration(color: active ? C.accent : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+        child: Material(
+        type: MaterialType.transparency,
         child: InkWell(
           key: Key('nav.${item.label}'),
           borderRadius: BorderRadius.circular(10),
@@ -96,6 +100,7 @@ class _NavButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models.dart';
 import '../../state/session.dart';
+import '../../motion.dart';
 import '../../theme.dart';
 
 /// 选规格：只显示名称和换算，不显示价格；默认（上次买的）排第一个并标出。
@@ -34,10 +35,15 @@ Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId, {
           ),
         ),
       );
-  return showDialog<Spec>(
+  return showGeneralDialog<Spec>(
     context: context,
+    barrierDismissible: true,
+    barrierLabel: '关闭',
     barrierColor: const Color(0x14000000),
-    builder: (ctx) {
+    transitionDuration: Motion.pop,
+    // 从卡片下面淡入、上浮几像素
+    transitionBuilder: (_, a, _, child) => fadeRise(child, a),
+    pageBuilder: (ctx, _, _) {
       if (anchor == null) return Center(child: panel(ctx, 380));
       final screen = MediaQuery.of(ctx).size;
       final estH = 56.0 + specs.length * 72;

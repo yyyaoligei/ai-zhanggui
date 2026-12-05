@@ -6,6 +6,7 @@ import '../../models.dart';
 import '../../printing/printer.dart';
 import '../../state/cashier.dart';
 import '../../state/catalog.dart';
+import '../../motion.dart';
 import '../../theme.dart';
 import 'cart_panel.dart';
 import 'dialogs.dart';
@@ -67,7 +68,10 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
         Container(
           width: 470,
           decoration: const BoxDecoration(color: C.surface, border: Border(left: BorderSide(color: Color(0xFFE1E6E3)))),
-          child: c.editing != null ? const LineEditor() : CartPanel(onSettle: () => _settle(context)),
+          child: FadeSwitch(
+            duration: Motion.pop,
+            child: c.editing != null ? const LineEditor(key: ValueKey('editor')) : CartPanel(key: const ValueKey('cart'), onSettle: () => _settle(context)),
+          ),
         ),
       ],
     );

@@ -12,7 +12,7 @@ import 'dialogs.dart';
 const _bg = Color(0xFFF2F4F3);
 const _muted = Color(0xFF5B6B63);
 const _ink = Color(0xFF3C4A43);
-const _keyColor = Color(0xFF4A5560);
+const _keyColor = C.key;
 
 String _n(int fen) => money(fen).substring(fen < 0 ? 2 : 1);
 
@@ -285,7 +285,7 @@ class _SettleDialogState extends ConsumerState<SettleDialog> {
             onTap: () => _target('paid'),
             child: Container(
               decoration: BoxDecoration(border: Border(bottom: BorderSide(color: target == 'paid' ? C.accent : Colors.transparent, width: 2))),
-              child: _kv('实收', _n(calc.paid), key: const Key('settle.paidText'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: Color(0xFFD9690C))),
+              child: _kv('实收', _n(calc.paid), key: const Key('settle.paidText'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: C.warn)),
             ),
           ),
         ]),

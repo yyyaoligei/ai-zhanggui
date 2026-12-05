@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../state/cart.dart';
 import '../../state/cashier.dart';
+import '../../motion.dart';
 import '../../theme.dart';
 import 'dialogs.dart';
 
@@ -218,11 +219,18 @@ class CartPanel extends ConsumerWidget {
                   },
           ),
         );
-        if (!d.folded.contains(g.pointId)) {
-          for (final i in g.indexes) {
-            children.add(_LineRow(line: d.lines[i], index: i, indent: true, onTap: () => c.selectLine(i), onRemove: () => _confirmRemove(context, c, i)));
-          }
-        }
+        // 展开 / 收起：高度平滑变化
+        children.add(AnimatedSize(
+          duration: Motion.enter,
+          curve: Motion.ease,
+          alignment: Alignment.topCenter,
+          child: d.folded.contains(g.pointId)
+              ? const SizedBox(width: double.infinity)
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  for (final i in g.indexes)
+                    _LineRow(line: d.lines[i], index: i, indent: true, onTap: () => c.selectLine(i), onRemove: () => _confirmRemove(context, c, i)),
+                ]),
+        ));
       }
       children.add(
         Padding(
@@ -301,10 +309,12 @@ class CartPanel extends ConsumerWidget {
               Text(countText, style: const TextStyle(color: _muted)),
               const Spacer(),
               const Text('合计 '),
-              Text(
-                money(draft.total),
-                key: const Key('cart.total'),
-                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600),
+              // 合计像秤上的读数：等宽数字，变了就滚到新值
+              MoneyTween(
+                draft.total,
+                format: money,
+                textKey: const Key('cart.total'),
+                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, fontFeatures: tabular),
               ),
             ],
           ),
@@ -471,7 +481,7 @@ class _GroupHeader extends StatelessWidget {
             tooltip: folded ? '展开' : '收起',
             onPressed: onFold,
             visualDensity: VisualDensity.compact,
-            icon: Icon(folded ? Icons.expand_more : Icons.expand_less, size: 20, color: _muted),
+            icon: AnimatedRotation(turns: folded ? 0.5 : 0, duration: Motion.enter, curve: Motion.ease, child: const Icon(Icons.expand_less, size: 20, color: _muted)),
           ),
           ],
         ),

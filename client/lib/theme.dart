@@ -14,7 +14,17 @@ class C {
   static const text = Color(0xFF161A17);
   static const text2 = Color(0xFF545B56);
   static const text3 = Color(0xFF8A918C);
+  // 数字键盘：偏绿的深灰，和整体的灰一个色调
+  static const key = Color(0xFF46524C);
+  static const keyAlt = Color(0xFF5C6A63);
+  static const keypadBg = Color(0xFFEEF1EF);
+  static const hairline = Color(0xFFE1E6E3); // 卡片、面板的细边
+  static const rowLine = Color(0xFFEEF1EF); // 列表行之间
+  static const muted = Color(0xFF5B6B63); // 次要文字
 }
+
+/// 金额、数量用等宽数字，竖着对得齐，滚动时也不抖。
+const tabular = [FontFeature.tabularFigures()];
 
 const fontFallback = ['Microsoft YaHei UI', 'Microsoft YaHei', 'MiSans', 'Noto Sans CJK SC', 'PingFang SC'];
 
@@ -29,6 +39,7 @@ ThemeData buildTheme() {
   return base.copyWith(
     dialogTheme: const DialogThemeData(backgroundColor: C.surface, surfaceTintColor: Colors.transparent),
     textTheme: base.textTheme.apply(bodyColor: C.text, displayColor: C.text),
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(), TargetPlatform.android: FadeForwardsPageTransitionsBuilder()}),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: C.surface,
