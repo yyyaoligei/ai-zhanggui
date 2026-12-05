@@ -338,7 +338,7 @@ class Cashier extends Notifier<int> {
 
   /// 收货点 id → 名称（当前买家）
   String pointName(int? id) {
-    if (id == null) return '不分收货点';
+    if (id == null) return '还没分收货点';
     for (final p in buyer?.points ?? const <DeliveryPoint>[]) {
       if (p.id == id) return p.name;
     }
