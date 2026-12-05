@@ -45,6 +45,8 @@ class Shell extends ConsumerWidget {
     final idx = ref.watch(navIndexProvider);
     final me = ref.watch(sessionProvider).me;
     Widget nav(int i) => _NavButton(item: navItems[i], active: i == idx, onTap: () => ref.read(navIndexProvider.notifier).go(i));
+    // 导航尺寸固定，选中块按位置算出来，切换时滑过去
+    const top = 16.0, header = 32.0, gap = 12.0, step = 64.0, footer = 16.0 + 4 + 16;
     return Scaffold(
       body: Row(
         children: [
@@ -52,20 +54,58 @@ class Shell extends ConsumerWidget {
             key: const Key('nav'),
             width: 76,
             color: C.nav,
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Column(
-              children: [
-                const Text('AI\n掌柜', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600, height: 1.2)),
-                const SizedBox(height: 12),
-                for (var i = 0; i < navItems.length - 1; i++) nav(i),
-                const Spacer(),
-                nav(navItems.length - 1),
-                const SizedBox(height: 4),
-                Text(me?.name ?? '', style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12)),
-              ],
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final last = navItems.length - 1;
+                final y = idx < last ? top + header + gap + idx * step : box.maxHeight - footer - step;
+                return Stack(
+                  children: [
+                    AnimatedPositioned(
+                      key: const Key('nav.indicator'),
+                      duration: Motion.enter,
+                      curve: Motion.ease,
+                      left: 6,
+                      top: y,
+                      width: 64,
+                      height: 56,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: top),
+                      child: Column(
+                        children: [
+                          const SizedBox(
+                            height: header,
+                            child: Text(
+                              'AI\n掌柜',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600, height: 1.2),
+                            ),
+                          ),
+                          const SizedBox(height: gap),
+                          for (var i = 0; i < last; i++) nav(i),
+                          const Spacer(),
+                          nav(last),
+                          const SizedBox(height: 4),
+                          SizedBox(
+                            height: 16,
+                            child: Text(me?.name ?? '', maxLines: 1, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12, height: 1.2)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
-          Expanded(child: FadeSwitch(child: KeyedSubtree(key: ValueKey(idx), child: navItems[idx].builder(context)))),
+          Expanded(
+            child: PageFade(
+              child: KeyedSubtree(key: ValueKey(idx), child: navItems[idx].builder(context)),
+            ),
+          ),
         ],
       ),
     );
@@ -82,25 +122,27 @@ class _NavButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: AnimatedContainer(
-        duration: Motion.press,
-        curve: Motion.ease,
-        decoration: BoxDecoration(color: active ? C.accent : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+      child: SizedBox(
         child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          key: Key('nav.${item.label}'),
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: SizedBox(
-            width: 64,
-            height: 56,
-            child: Center(
-              child: Text(item.label, style: TextStyle(color: active ? Colors.white : const Color(0xFFC9D8D0), fontSize: 13, fontWeight: active ? FontWeight.w600 : FontWeight.w400)),
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: Key('nav.${item.label}'),
+            borderRadius: BorderRadius.circular(10),
+            onTap: onTap,
+            child: SizedBox(
+              width: 64,
+              height: 56,
+              child: Center(
+                child: AnimatedDefaultTextStyle(
+                  duration: Motion.enter,
+                  curve: Motion.ease,
+                  style: TextStyle(color: active ? Colors.white : const Color(0xFFC9D8D0), fontSize: 13, fontWeight: active ? FontWeight.w600 : FontWeight.w400),
+                  child: Text(item.label),
+                ),
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
