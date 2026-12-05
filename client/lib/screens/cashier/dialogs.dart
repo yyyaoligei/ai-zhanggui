@@ -35,14 +35,16 @@ Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId, {
           ),
         ),
       );
+  final screen0 = MediaQuery.of(context).size;
+  final below0 = anchor == null || anchor.bottom + 6 + 56.0 + specs.length * 72 <= screen0.height - 8;
   return showGeneralDialog<Spec>(
     context: context,
     barrierDismissible: true,
     barrierLabel: '关闭',
     barrierColor: const Color(0x14000000),
     transitionDuration: Motion.pop,
-    // 从卡片下面淡入、上浮几像素
-    transitionBuilder: (_, a, _, child) => fadeRise(child, a),
+    // 在卡片下面就从上往下落，放不下改到卡片上面就从下往上升
+    transitionBuilder: (_, a, _, child) => below0 ? fadeDrop(child, a) : fadeRise(child, a),
     pageBuilder: (ctx, _, _) {
       if (anchor == null) return Center(child: panel(ctx, 380));
       final screen = MediaQuery.of(ctx).size;

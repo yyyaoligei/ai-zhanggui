@@ -18,6 +18,38 @@ Widget fadeRise(Widget child, Animation<double> a) {
   );
 }
 
+/// 从上往下落：淡入 + 从上方 10px 落下 + 顶边为轴微微展开。用在锚在卡片下的小窗。
+Widget fadeDrop(Widget child, Animation<double> a) {
+  final curved = CurvedAnimation(parent: a, curve: Motion.ease);
+  return AnimatedBuilder(
+    animation: curved,
+    child: child,
+    builder: (_, c) => Opacity(
+      opacity: curved.value,
+      child: Transform.translate(
+        offset: Offset(0, -10 * (1 - curved.value)),
+        child: Transform(alignment: Alignment.topCenter, transform: Matrix4.diagonal3Values(1, 0.94 + 0.06 * curved.value, 1), child: c),
+      ),
+    ),
+  );
+}
+
+/// 换整页：旧页立刻拿掉，新页快速淡入。不叠两层，不会看着像残影、卡顿。
+class PageFade extends StatelessWidget {
+  const PageFade({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: Motion.pop,
+        reverseDuration: Duration.zero,
+        switchInCurve: Motion.ease,
+        transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+        layoutBuilder: (current, _) => current ?? const SizedBox.shrink(),
+        child: child,
+      );
+}
+
 /// 内容换了就淡入淡出（旧的直接淡出，新的淡入上升），不叠成两层错位。
 class FadeSwitch extends StatelessWidget {
   const FadeSwitch({super.key, required this.child, this.duration = Motion.enter});
