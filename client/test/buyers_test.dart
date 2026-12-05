@@ -13,18 +13,60 @@ Future<void> tapKey(WidgetTester t, String key) async {
 
 FakeServer server() {
   final s = shopServer();
-  s.on('GET /buyers/5/summary', (r) => (200, {
-        'buyer': sishanxian, 'debt': 278000, 'oldest_days': 15, 'caixm_old_debt': 165000,
+  s.on(
+    'GET /buyers/5/summary',
+    (r) => (
+      200,
+      {
+        'buyer': sishanxian,
+        'debt': 278000,
+        'oldest_days': 15,
+        'caixm_old_debt': 165000,
         'unpaid_orders': [
           {'order_id': 97, 'ticket_no': 97, 'order_date': '2026-11-20', 'receivable': 162400, 'unpaid': 128000, 'days': 15, 'goods': '牛肝菌 3件、鸡枞 8斤'},
           {'order_id': 105, 'ticket_no': 105, 'order_date': '2026-11-26', 'receivable': 153000, 'unpaid': 150000, 'days': 9, 'goods': '松茸 10盒'},
         ],
-      }));
-  s.on('GET /payments', (r) => (200, [
-        {'id': 9, 'buyer_id': 5, 'created_at': '2026-12-01T03:00:00Z', 'amount': 34400, 'discount': 0, 'note': '', 'revoked_at': null,
-         'allocations': [{'order_id': 97, 'amount': 34400}], 'to_balance': 0},
-      ]));
-  s.on('GET /pricelists', (r) => (200, [{'id': 3, 'name': '连锁店A', 'active': true, 'start_date': null, 'end_date': null, 'buyer_ids': [5], 'items': []}]));
+      },
+    ),
+  );
+  s.on(
+    'GET /payments',
+    (r) => (
+      200,
+      [
+        {
+          'id': 9,
+          'buyer_id': 5,
+          'created_at': '2026-12-01T03:00:00Z',
+          'amount': 34400,
+          'discount': 0,
+          'note': '',
+          'revoked_at': null,
+          'allocations': [
+            {'order_id': 97, 'amount': 34400},
+          ],
+          'to_balance': 0,
+        },
+      ],
+    ),
+  );
+  s.on(
+    'GET /pricelists',
+    (r) => (
+      200,
+      [
+        {
+          'id': 3,
+          'name': '连锁店A',
+          'active': true,
+          'start_date': null,
+          'end_date': null,
+          'buyer_ids': [5],
+          'items': [],
+        },
+      ],
+    ),
+  );
   return s;
 }
 
@@ -106,7 +148,10 @@ void main() {
     var revoked = false;
     s.on('POST /payments/9/revoke', (r) {
       revoked = true;
-      return (200, {'id': 9, 'buyer_id': 5, 'created_at': '2026-12-01T03:00:00Z', 'amount': 34400, 'discount': 0, 'note': '', 'revoked_at': '2026-12-05T03:00:00Z', 'allocations': [], 'to_balance': 0});
+      return (
+        200,
+        {'id': 9, 'buyer_id': 5, 'created_at': '2026-12-01T03:00:00Z', 'amount': 34400, 'discount': 0, 'note': '', 'revoked_at': '2026-12-05T03:00:00Z', 'allocations': [], 'to_balance': 0},
+      );
     });
     await tapKey(t, 'buyer.5');
     await tapKey(t, 'tab.payments');

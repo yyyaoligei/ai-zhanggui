@@ -33,6 +33,9 @@ class Cashier extends Notifier<int> {
         drafts.clear();
       }
     }
+    for (final d in drafts) {
+      d.dropPending();
+    }
     if (drafts.isEmpty) drafts.add(Draft());
     for (final d in drafts) {
       if (d.buyerId != null) _loadBuyer(d.buyerId!);
@@ -61,6 +64,7 @@ class Cashier extends Notifier<int> {
   // ---------- 标签页 ----------
 
   void newTab() {
+    draft.dropPending();
     keypad = null;
     drafts.add(Draft());
     current = drafts.length - 1;
@@ -68,12 +72,14 @@ class Cashier extends Notifier<int> {
   }
 
   void switchTab(int i) {
+    draft.dropPending();
     keypad = null;
     current = i;
     _bump();
   }
 
   void closeTab(int i) {
+    draft.dropPending();
     keypad = null;
     drafts.removeAt(i);
     if (drafts.isEmpty) drafts.add(Draft());
@@ -169,6 +175,7 @@ class Cashier extends Notifier<int> {
   // ---------- 加货 / 改行 ----------
 
   void addSpec(Product p, Spec s) {
+    draft.dropPending();
     final unit = s.hasSmall ? s.defaultSell : 'big';
     final h = hint.priceFor(s, unit);
     draft.add(p, s, price: h?.price, source: h?.source ?? 'none', unit: unit);
@@ -178,6 +185,10 @@ class Cashier extends Notifier<int> {
   }
 
   void selectLine(int i) {
+    final l = draft.lines[i];
+    draft.dropPending();
+    i = draft.lines.indexOf(l);
+    if (i < 0) return;
     draft.selected = i;
     field = 'qty';
     keypad = Keypad(initial: draft.lines[i].qty);
@@ -222,6 +233,7 @@ class Cashier extends Notifier<int> {
 
   void ok() {
     _apply();
+    editing?.pending = false;
     keypad = null;
     _bump();
   }
@@ -237,6 +249,7 @@ class Cashier extends Notifier<int> {
   }
 
   void closeEditor() {
+    draft.dropPending();
     keypad = null;
     _bump();
   }
@@ -284,7 +297,9 @@ class Cashier extends Notifier<int> {
   void moveSelected(int? to) {
     final i = draft.selected;
     if (i == null) return;
-    draft.lines[i].pointId = to;
+    draft.lines[i]
+      ..pointId = to
+      ..pending = false;
     draft.activePoint = to;
     draft.selected = null;
     keypad = null;

@@ -32,7 +32,9 @@ void main() {
   });
 
   test('欠款：本单下欠、结完一共欠', () {
-    final s = SettleCalc(goods: 378000, cash: false, prevDebt: 428000)..setAdjust(8000)..setPaid(200000);
+    final s = SettleCalc(goods: 378000, cash: false, prevDebt: 428000)
+      ..setAdjust(8000)
+      ..setPaid(200000);
     expect(s.unpaid, 170000);
     expect(s.debtAfter, 598000);
   });

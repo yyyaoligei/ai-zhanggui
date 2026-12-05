@@ -3,38 +3,65 @@ import 'package:ai_zhanggui/printing/receipt.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> ln(int no, String name, String qty, String unit, int price, int amount, {int? point, String? pointName, String spec = '', String note = ''}) => {
-      'id': no, 'line_no': no, 'point_id': point, 'spec_id': no, 'sell_unit': 'big', 'unit_name': unit, 'qty': qty,
-      'unit_price': price, 'amount': amount, 'unit_cost': null, 'price_source': 'default', 'note': note, 'label_copies': 1,
-      'product_name': name, 'spec_name': spec, 'point_name': pointName,
-    };
+  'id': no,
+  'line_no': no,
+  'point_id': point,
+  'spec_id': no,
+  'sell_unit': 'big',
+  'unit_name': unit,
+  'qty': qty,
+  'unit_price': price,
+  'amount': amount,
+  'unit_cost': null,
+  'price_source': 'default',
+  'note': note,
+  'label_copies': 1,
+  'product_name': name,
+  'spec_name': spec,
+  'point_name': pointName,
+};
 
 Map<String, dynamic> order({required List<Map<String, dynamic>> lines, int discount = 0, int paid = 0, String status = 'credit'}) {
   final goods = lines.fold<int>(0, (a, l) => a + (l['amount'] as int));
   final rec = goods - discount;
   return {
-    'id': 1, 'ticket_no': 275629, 'version': 1, 'buyer_id': 5, 'buyer_name': '四膳鲜(孝感董永路店)',
-    'created_at': '2026-12-05T05:41:00Z', 'order_date': '2026-12-05', 'goods_total': goods, 'discount': discount,
-    'surcharge': 0, 'extra_fee': 0, 'receivable': rec, 'paid': paid, 'unpaid': rec - paid, 'status': status, 'note': '',
-    'staff_id': 2, 'source': 'manual', 'device_id': 'pc', 'offline_id': null, 'print_labels': {}, 'lines': lines,
+    'id': 1,
+    'ticket_no': 275629,
+    'version': 1,
+    'buyer_id': 5,
+    'buyer_name': '四膳鲜(孝感董永路店)',
+    'created_at': '2026-12-05T05:41:00Z',
+    'order_date': '2026-12-05',
+    'goods_total': goods,
+    'discount': discount,
+    'surcharge': 0,
+    'extra_fee': 0,
+    'receivable': rec,
+    'paid': paid,
+    'unpaid': rec - paid,
+    'status': status,
+    'note': '',
+    'staff_id': 2,
+    'source': 'manual',
+    'device_id': 'pc',
+    'offline_id': null,
+    'print_labels': {},
+    'lines': lines,
   };
 }
 
 ReceiptInput input(Map<String, dynamic> o, {int totalDebt = 35000, List<DeliveryPoint> points = const []}) => ReceiptInput(
-      order: o,
-      shopName: '福建古田克叶商行',
-      marketLine: '新华南蔬菜交易中心农贸交易区',
-      addressPhone: '新华南 A 区 12 号 13900000000',
-      cashier: '妈妈',
-      totalDebt: totalDebt,
-      points: points,
-      utcOffset: const Duration(hours: 8),
-    );
+  order: o,
+  shopName: '福建古田克叶商行',
+  marketLine: '新华南蔬菜交易中心农贸交易区',
+  addressPhone: '新华南 A 区 12 号 13900000000',
+  cashier: '妈妈',
+  totalDebt: totalDebt,
+  points: points,
+  utcOffset: const Duration(hours: 8),
+);
 
-final simple = order(lines: [
-  ln(1, '大盒绣球菌', '2', '盒', 3500, 7000),
-  ln(2, '鸡枞菌', '5', '斤', 2200, 11000),
-  ln(3, '蟹味菇', '3', '包', 250, 800),
-]);
+final simple = order(lines: [ln(1, '大盒绣球菌', '2', '盒', 3500, 7000), ln(2, '鸡枞菌', '5', '斤', 2200, 11000), ln(3, '蟹味菇', '3', '包', 250, 800)]);
 
 void main() {
   test('普通赊欠单：照菜小秘的小票内容', () {
@@ -96,15 +123,14 @@ void main() {
     expect(t, isNot(contains('本单下欠')));
   });
 
-  final split = order(lines: [
-    ln(1, '马蹄笋包', '3', '包', 1000, 3000, point: 7, pointName: '天地'),
-    ln(2, '牛肝菌', '5', '斤', 2900, 14500, point: 7, pointName: '天地'),
-    ln(3, '马蹄笋包', '2', '包', 1000, 2000, point: 8, pointName: '万象'),
-  ]);
-  final pts = [
-    DeliveryPoint(id: 7, name: '天地', plate: '鄂A·D2741', phone: '13900002208'),
-    DeliveryPoint(id: 8, name: '万象'),
-  ];
+  final split = order(
+    lines: [
+      ln(1, '马蹄笋包', '3', '包', 1000, 3000, point: 7, pointName: '天地'),
+      ln(2, '牛肝菌', '5', '斤', 2900, 14500, point: 7, pointName: '天地'),
+      ln(3, '马蹄笋包', '2', '包', 1000, 2000, point: 8, pointName: '万象'),
+    ],
+  );
+  final pts = [DeliveryPoint(id: 7, name: '天地', plate: '鄂A·D2741', phone: '13900002208'), DeliveryPoint(id: 8, name: '万象')];
 
   test('分收货点：一张长单，每段「—— 天地 ——」，序号每段重排，有小计', () {
     final rows = buildReceipts(input(split, points: pts)).single.preview();

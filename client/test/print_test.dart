@@ -45,11 +45,9 @@ Future<(FakeServer, FakePrinter)> pump(WidgetTester t, {Map<String, Object> extr
   t.view.physicalSize = const Size(1280, 800);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  await t.pumpWidget(ProviderScope(overrides: [
-    prefsProvider.overrideWithValue(prefs),
-    adapterProvider.overrideWithValue(s),
-    printerTransportProvider.overrideWithValue(printer),
-  ], child: const AiZhangguiApp()));
+  await t.pumpWidget(
+    ProviderScope(overrides: [prefsProvider.overrideWithValue(prefs), adapterProvider.overrideWithValue(s), printerTransportProvider.overrideWithValue(printer)], child: const AiZhangguiApp()),
+  );
   await t.pumpAndSettle();
   return (s, printer);
 }

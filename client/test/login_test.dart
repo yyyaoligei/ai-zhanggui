@@ -55,19 +55,17 @@ void main() {
     await pumpApp(tester, server: serverWithLogin());
     await fillLogin(tester, '妈妈', '5678');
     for (final t in ['收银', '识图', '订单', '买家', '货品', '入库', '统计', '我的']) {
-      expect(find.descendant(of: find.byKey(const Key('nav')), matching: find.text(t)), findsOneWidget, reason: t);
+      expect(
+        find.descendant(of: find.byKey(const Key('nav')), matching: find.text(t)),
+        findsOneWidget,
+        reason: t,
+      );
     }
     expect(find.textContaining('妈妈'), findsWidgets);
   });
 
   testWidgets('上次登录过：直接进主界面', (tester) async {
-    await pumpApp(tester, saved: {
-      'server': 'http://192.168.1.5:8000',
-      'token': 'tok',
-      'staff_name': '妈妈',
-      'staff_role': 'cashier',
-      'staff_id': 2,
-    });
+    await pumpApp(tester, saved: {'server': 'http://192.168.1.5:8000', 'token': 'tok', 'staff_name': '妈妈', 'staff_role': 'cashier', 'staff_id': 2});
     expect(find.text('收银'), findsOneWidget);
     expect(find.byKey(const Key('login.submit')), findsNothing);
   });

@@ -19,9 +19,6 @@ void main() {
     final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     final port = server.port;
     await server.close(); // 端口关掉，模拟打印机没开
-    expect(
-      () => SocketPrinter().send('127.0.0.1', port, Uint8List(1)),
-      throwsA(isA<PrinterError>().having((e) => e.message, 'message', contains('连不上小票打印机'))),
-    );
+    expect(() => SocketPrinter().send('127.0.0.1', port, Uint8List(1)), throwsA(isA<PrinterError>().having((e) => e.message, 'message', contains('连不上小票打印机'))));
   });
 }

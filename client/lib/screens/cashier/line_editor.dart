@@ -42,9 +42,9 @@ class LineEditor extends ConsumerWidget {
             children: [
               IconButton(
                 key: const Key('editor.back'),
-                tooltip: '返回购物车',
-                onPressed: c.ok,
-                icon: const Icon(Icons.chevron_left, color: C.accent, size: 28),
+                tooltip: '返回（新点的货不加进单子）',
+                onPressed: c.closeEditor,
+                icon: const Icon(FLucideIcons.chevronLeft, color: C.accent, size: 24),
               ),
               Expanded(
                 child: Column(

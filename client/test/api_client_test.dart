@@ -25,29 +25,29 @@ void main() {
 
   test('服务器返回的中文错误原样给出来', () async {
     server.on('POST /auth/login', (req) => (401, {'detail': '名字或密码不对'}));
-    expect(
-      () => api.login('老板', '0000'),
-      throwsA(isA<ApiError>().having((e) => e.message, 'message', '名字或密码不对')),
-    );
+    expect(() => api.login('老板', '0000'), throwsA(isA<ApiError>().having((e) => e.message, 'message', '名字或密码不对')));
   });
 
   test('连不上服务器时提示检查地址', () async {
     server.offline = true;
-    expect(
-      () => api.get('/health'),
-      throwsA(isA<ApiError>().having((e) => e.offline, 'offline', true)),
-    );
+    expect(() => api.get('/health'), throwsA(isA<ApiError>().having((e) => e.offline, 'offline', true)));
   });
 
   test('字段校验错误也给出能看懂的话', () async {
-    server.on('POST /auth/login', (req) => (422, {
+    server.on(
+      'POST /auth/login',
+      (req) => (
+        422,
+        {
           'detail': [
-            {'loc': ['body', 'pin'], 'msg': 'String should match pattern'}
-          ]
-        }));
-    expect(
-      () => api.login('老板', '12'),
-      throwsA(isA<ApiError>().having((e) => e.message, 'message', contains('填写的内容不对'))),
+            {
+              'loc': ['body', 'pin'],
+              'msg': 'String should match pattern',
+            },
+          ],
+        },
+      ),
     );
+    expect(() => api.login('老板', '12'), throwsA(isA<ApiError>().having((e) => e.message, 'message', contains('填写的内容不对'))));
   });
 }

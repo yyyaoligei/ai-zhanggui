@@ -21,13 +21,30 @@ Future<void> type(WidgetTester t, String key, String text) async {
 
 /// 金针菇已经补好成本；鸡枞、干香菇没成本（待补）；还有一个下架的。
 List<Map<String, dynamic>> list() {
-  final ps = [for (final p in products) {...p, 'specs': [for (final s in p['specs'] as List) {...(s as Map<String, dynamic>)}]}];
+  final ps = [
+    for (final p in products)
+      {
+        ...p,
+        'specs': [
+          for (final s in p['specs'] as List) {...(s as Map<String, dynamic>)},
+        ],
+      },
+  ];
   for (final s in ps[0]['specs'] as List) {
     (s as Map)['cost_big'] = 20000;
   }
-  ps.add({'id': 4, 'name': '旧货', 'pinyin': 'JH', 'category_id': 2, 'graded': false, 'allow_oversell': true, 'active': false, 'specs': [
-    {...spec(41, 4, '', '件', '', '1'), 'cost_big': 100},
-  ]});
+  ps.add({
+    'id': 4,
+    'name': '旧货',
+    'pinyin': 'JH',
+    'category_id': 2,
+    'graded': false,
+    'allow_oversell': true,
+    'active': false,
+    'specs': [
+      {...spec(41, 4, '', '件', '', '1'), 'cost_big': 100},
+    ],
+  });
   return ps;
 }
 
@@ -118,10 +135,13 @@ void main() {
     Map? costPut;
     shop.s.on('POST /specs/21/cost-preview', (r) {
       preview = r.data as Map;
-      return (200, [
-        {'where': '默认价', 'pricelist_id': null, 'unit': 'big', 'before': null, 'after': 4800},
-        {'where': '连锁店A', 'pricelist_id': 3, 'unit': 'big', 'before': 6500, 'after': 5000},
-      ]);
+      return (
+        200,
+        [
+          {'where': '默认价', 'pricelist_id': null, 'unit': 'big', 'before': null, 'after': 4800},
+          {'where': '连锁店A', 'pricelist_id': 3, 'unit': 'big', 'before': 6500, 'after': 5000},
+        ],
+      );
     });
     shop.s.on('PUT /specs/21/cost', (r) {
       costPut = r.data as Map;
@@ -152,9 +172,15 @@ void main() {
   testWidgets('改成本点取消：成本不改，其他照存', (t) async {
     final shop = await open(t);
     var costPut = false;
-    shop.s.on('POST /specs/31/cost-preview', (r) => (200, [
+    shop.s.on(
+      'POST /specs/31/cost-preview',
+      (r) => (
+        200,
+        [
           {'where': '默认价', 'pricelist_id': null, 'unit': 'big', 'before': 50000, 'after': 60000},
-        ]));
+        ],
+      ),
+    );
     shop.s.on('PUT /specs/31/cost', (r) {
       costPut = true;
       return (200, []);
@@ -193,11 +219,36 @@ void main() {
     });
     shop.s.on('POST /products', (r) {
       body = r.data as Map;
-      return (200, {'id': 9, 'name': '白玉菇', 'pinyin': 'BYG', 'category_id': 3, 'graded': false, 'allow_oversell': true, 'active': true,
-        'specs': [spec(91, 9, '', '件', '包', '8')]});
+      return (
+        200,
+        {
+          'id': 9,
+          'name': '白玉菇',
+          'pinyin': 'BYG',
+          'category_id': 3,
+          'graded': false,
+          'allow_oversell': true,
+          'active': true,
+          'specs': [spec(91, 9, '', '件', '包', '8')],
+        },
+      );
     });
-    shop.s.on('GET /products/9', (r) => (200, {'id': 9, 'name': '白玉菇', 'pinyin': 'BYG', 'category_id': 3, 'graded': false, 'allow_oversell': true, 'active': true,
-        'specs': [spec(91, 9, '', '件', '包', '8')]}));
+    shop.s.on(
+      'GET /products/9',
+      (r) => (
+        200,
+        {
+          'id': 9,
+          'name': '白玉菇',
+          'pinyin': 'BYG',
+          'category_id': 3,
+          'graded': false,
+          'allow_oversell': true,
+          'active': true,
+          'specs': [spec(91, 9, '', '件', '包', '8')],
+        },
+      ),
+    );
     await tapKey(t, 'products.add');
     await tapKey(t, 'edit.save');
     expect(find.text('品名要填'), findsOneWidget);
@@ -266,7 +317,12 @@ void main() {
       costSaved = true;
       return (200, []);
     });
-    final fresh = {...products[2], 'specs': [{...(products[2]['specs'] as List)[0] as Map<String, dynamic>, 'per_big': '25', 'cost_big': 50000}]};
+    final fresh = {
+      ...products[2],
+      'specs': [
+        {...(products[2]['specs'] as List)[0] as Map<String, dynamic>, 'per_big': '25', 'cost_big': 50000},
+      ],
+    };
     shop.s.on('GET /products/3', (r) => (200, costSaved ? fresh : products[2]));
     await tapKey(t, 'product.3');
     await type(t, 'spec.per.0', '25');
