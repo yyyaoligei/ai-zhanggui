@@ -1,0 +1,322 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../state/cart.dart';
+import '../../state/cashier.dart';
+import '../../theme.dart';
+import 'dialogs.dart';
+
+const _line = Color(0xFFE1E6E3);
+const _soft = Color(0xFFEEF1EF);
+const _muted = Color(0xFF5B6B63);
+
+/// 右侧：标签页、买家、购物车、合计和按钮。
+class CartPanel extends ConsumerWidget {
+  const CartPanel({super.key, required this.onSettle});
+  final VoidCallback onSettle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(cashierProvider);
+    final c = ref.read(cashierProvider.notifier);
+    final d = c.draft;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _tabs(context, c),
+        _buyerHeader(context, c),
+        Expanded(child: _cart(context, c)),
+        _footer(c, d),
+      ],
+    );
+  }
+
+  Widget _tabs(BuildContext context, Cashier c) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: _line))),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (var i = 0; i < c.drafts.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: InkWell(
+                key: Key('tab.$i'),
+                onTap: () => c.switchTab(i),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: i == c.current ? C.surface : const Color(0xFFF2F4F3),
+                    border: i == c.current ? const Border(top: BorderSide(color: _line), left: BorderSide(color: _line), right: BorderSide(color: _line)) : null,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text('单${i + 1} ${c.drafts[i].buyerName}',
+                        style: TextStyle(fontWeight: i == c.current ? FontWeight.w600 : FontWeight.w400, color: i == c.current ? C.text : _muted)),
+                    if (c.drafts.length > 1) ...[
+                      const SizedBox(width: 4),
+                      InkWell(
+                        key: Key('tab.close.$i'),
+                        onTap: () => _closeTab(context, c, i),
+                        child: const Icon(Icons.close, size: 14, color: _muted),
+                      ),
+                    ],
+                  ]),
+                ),
+              ),
+            ),
+          IconButton(key: const Key('tab.new'), tooltip: '新开一单', onPressed: c.newTab, icon: const Icon(Icons.add, color: C.accent)),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _closeTab(BuildContext context, Cashier c, int i) async {
+    if (!c.drafts[i].isEmpty) {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          content: Text('单${i + 1} 里还有货，确定不要了？'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('留着')),
+            FilledButton(key: const Key('tab.close.yes'), onPressed: () => Navigator.pop(ctx, true), child: const Text('不要了')),
+          ],
+        ),
+      );
+      if (yes != true) return;
+    }
+    c.closeTab(i);
+  }
+
+  Widget _buyerHeader(BuildContext context, Cashier c) {
+    final b = c.buyer;
+    final d = c.draft;
+    final sub = <InlineSpan>[];
+    if (b != null) {
+      if (b.activePoints.isNotEmpty) sub.add(TextSpan(text: '${b.activePoints.length} 个收货点 · '));
+      sub.add(TextSpan(text: b.isCash ? '默认现结' : '默认赊欠'));
+    } else if (d.buyerId == null) {
+      sub.add(const TextSpan(text: '散客 · 现结'));
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: _soft))),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text.rich(TextSpan(children: [
+              TextSpan(text: '${d.buyerName} ', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+              TextSpan(children: sub, style: const TextStyle(fontSize: 12, color: _muted)),
+            ])),
+            if (b != null && (b.debt > 0 || b.caixmOldDebt > 0))
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text.rich(TextSpan(style: const TextStyle(fontSize: 13, color: _muted), children: [
+                  const TextSpan(text: '欠 '),
+                  TextSpan(text: money(b.debt), style: const TextStyle(color: C.warn, fontWeight: FontWeight.w600)),
+                  if (b.caixmOldDebt > 0) TextSpan(text: '　菜小秘旧欠 ${money(b.caixmOldDebt)}（只看）'),
+                ])),
+              ),
+          ]),
+        ),
+        OutlinedButton(
+          key: const Key('buyer.change'),
+          onPressed: () async {
+            final r = await showBuyerPicker(context);
+            if (r != null) await c.setBuyer(r.buyer);
+          },
+          child: Text(d.buyerId == null ? '选买家' : '换买家'),
+        ),
+      ]),
+    );
+  }
+
+  Widget _cart(BuildContext context, Cashier c) {
+    final d = c.draft;
+    final b = c.buyer;
+    final usePoints = (b?.activePoints.isNotEmpty ?? false) || d.lines.any((l) => l.pointId != null);
+    final children = <Widget>[
+      Container(
+        color: const Color(0xFFF7F9F8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: const _Row(cells: ['货品', '数量', '单价', '小计'], style: TextStyle(color: _muted, fontSize: 12)),
+      ),
+    ];
+    if (!usePoints) {
+      for (var i = 0; i < d.lines.length; i++) {
+        children.add(_LineRow(line: d.lines[i], index: i, onTap: () => c.selectLine(i)));
+      }
+    } else {
+      final groups = d.groups();
+      final ids = groups.map((g) => g.pointId).toList();
+      if (!ids.contains(d.activePoint)) groups.add(PointGroup(d.activePoint, [], 0));
+      for (final g in groups) {
+        final active = g.pointId == d.activePoint;
+        children.add(_GroupHeader(name: c.pointName(g.pointId), group: g, active: active, onTap: () => c.setActivePoint(g.pointId)));
+        if (active) {
+          for (final i in g.indexes) {
+            children.add(_LineRow(line: d.lines[i], index: i, onTap: () => c.selectLine(i)));
+          }
+        }
+      }
+      children.add(Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Row(children: [
+          OutlinedButton.icon(
+            key: const Key('group.add'),
+            onPressed: () async {
+              final id = await showPointPicker(context, b?.activePoints ?? const []);
+              if (id != -1) c.setActivePoint(id);
+            },
+            icon: const Icon(Icons.add, size: 16),
+            label: const Text('收货点'),
+          ),
+        ]),
+      ));
+      children.add(const Padding(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Text('点哪个收货点的标题，接下来点的货就加到哪一组', style: TextStyle(fontSize: 12, color: _muted)),
+      ));
+    }
+    if (d.lines.isEmpty && !usePoints) {
+      children.add(const Padding(
+        padding: EdgeInsets.all(24),
+        child: Text('点左边的货品加进来', textAlign: TextAlign.center, style: TextStyle(color: C.text3)),
+      ));
+    }
+    return ListView(key: const Key('cart'), children: children);
+  }
+
+  Widget _footer(Cashier c, dynamic d) {
+    final draft = c.draft;
+    final groups = draft.groups().where((g) => g.pointId != null).length;
+    final countText = groups > 0 ? '$groups 个收货点 · ${draft.lines.length} 样' : '${draft.lines.length} 样货';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: _line))),
+      child: Column(children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          Text(countText, style: const TextStyle(color: _muted)),
+          const Spacer(),
+          const Text('合计 '),
+          Text(money(draft.total), key: const Key('cart.total'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600)),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: _bigOutlined('存单', const Key('draft.save'), c.newTab),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: _bigOutlined('打标签', const Key('labels'), null)),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 2,
+            child: SizedBox(
+              height: 52,
+              child: FilledButton(
+                key: const Key('settle'),
+                onPressed: onSettle,
+                style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                child: const Text('下单结算', style: TextStyle(fontSize: 18)),
+              ),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _bigOutlined(String label, Key key, VoidCallback? onTap) => SizedBox(
+        height: 52,
+        child: OutlinedButton(
+          key: key,
+          onPressed: onTap,
+          style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+          child: Text(label, style: const TextStyle(fontSize: 16)),
+        ),
+      );
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.cells, this.style, this.widgets});
+  final List<String> cells;
+  final TextStyle? style;
+  final List<Widget>? widgets;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widgets ?? [for (final c in cells) Text(c, style: style)];
+    return Row(children: [
+      Expanded(flex: 14, child: w[0]),
+      Expanded(flex: 10, child: w[1]),
+      Expanded(flex: 10, child: w[2]),
+      Expanded(flex: 9, child: Align(alignment: Alignment.centerRight, child: w[3])),
+    ]);
+  }
+}
+
+class _LineRow extends StatelessWidget {
+  const _LineRow({required this.line, required this.index, required this.onTap});
+  final CartLine line;
+  final int index;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final noQty = line.qty <= 0;
+    final noPrice = line.price == null;
+    return InkWell(
+      key: Key('line.$index'),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: _soft))),
+        child: _Row(cells: const [], widgets: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(line.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+            if (line.note.isNotEmpty) Text('备注：${line.note}', style: const TextStyle(fontSize: 12, color: _muted)),
+          ]),
+          Text(noQty ? '没填' : '${Qty.format(line.qty)} ${line.unitName}', style: TextStyle(color: noQty ? C.warn : null)),
+          Text(noPrice ? '没价' : '${money(line.price!)}/${line.unitName}', style: TextStyle(color: noPrice ? C.warn : null)),
+          Text(money(line.amount), style: const TextStyle(fontWeight: FontWeight.w600)),
+        ]),
+      ),
+    );
+  }
+}
+
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.name, required this.group, required this.active, required this.onTap});
+  final String name;
+  final PointGroup group;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: Key('group.${group.pointId ?? 'none'}'),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFFEAF5EF) : C.surface,
+          border: Border(
+            left: BorderSide(color: active ? C.accent : Colors.transparent, width: 4),
+            bottom: const BorderSide(color: _soft),
+          ),
+        ),
+        child: Row(children: [
+          Text(name, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: active ? C.accent : C.text)),
+          if (active) const Padding(padding: EdgeInsets.only(left: 8), child: Text('正在加货', style: TextStyle(fontSize: 12, color: C.accent))),
+          const Spacer(),
+          Text('${group.count} 样', style: const TextStyle(color: _muted, fontSize: 13)),
+          const SizedBox(width: 12),
+          Text(money(group.total), style: const TextStyle(fontWeight: FontWeight.w600)),
+          Icon(active ? Icons.expand_less : Icons.expand_more, size: 18, color: _muted),
+        ]),
+      ),
+    );
+  }
+}

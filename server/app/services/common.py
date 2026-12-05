@@ -14,6 +14,7 @@ DEFAULT_SETTINGS = {
     "market_line": "",
     "address_phone": "",
     "line_round": "yuan",  # 单行金额凑整：yuan 到元 / fen 到分
+    "note_presets": ["挑大的", "分开装", "要新鲜的", "晚点来拿"],  # 单品备注常用词
 }
 
 

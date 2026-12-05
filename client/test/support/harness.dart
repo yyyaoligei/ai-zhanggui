@@ -8,9 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_server.dart';
 
 /// 把整个程序装进测试：假服务器 + 内存里的本地设置，窗口 1280×800。
-Future<FakeServer> pumpApp(WidgetTester tester, {Map<String, Object> saved = const {}, FakeServer? server}) async {
+Future<FakeServer> pumpApp(WidgetTester tester, {Map<String, Object> saved = const {}, FakeServer? server, bool keepPrefs = false}) async {
   server ??= FakeServer();
-  SharedPreferences.setMockInitialValues(saved);
+  if (!keepPrefs) SharedPreferences.setMockInitialValues(saved);
   final prefs = await SharedPreferences.getInstance();
   tester.view.physicalSize = const Size(1280, 800);
   tester.view.devicePixelRatio = 1;

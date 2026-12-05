@@ -1,0 +1,211 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../models.dart';
+import '../../state/session.dart';
+import '../../theme.dart';
+
+/// 选规格：只显示名称和换算，不显示价格；默认（上次买的）排第一个并标出。
+Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId) {
+  final specs = [...p.activeSpecs]..sort((a, b) => (a.id == lastSpecId ? 0 : 1).compareTo(b.id == lastSpecId ? 0 : 1));
+  return showDialog<Spec>(
+    context: context,
+    builder: (ctx) => Dialog(
+      key: const Key('specPicker'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: SizedBox(
+        width: 380,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                Expanded(child: Text('${p.name}　选规格', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
+                IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close, size: 18)),
+              ]),
+              for (final s in specs) ...[
+                const SizedBox(height: 12),
+                _SpecButton(spec: s, isLast: s.id == lastSpecId, onTap: () => Navigator.pop(ctx, s)),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _SpecButton extends StatelessWidget {
+  const _SpecButton({required this.spec, required this.isLast, required this.onTap});
+  final Spec spec;
+  final bool isLast;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: isLast ? const Color(0xFFEAF5EF) : C.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: isLast ? C.accent : const Color(0xFFD5DDD8), width: isLast ? 2 : 1),
+      ),
+      child: InkWell(
+        key: Key('spec.${spec.id}'),
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: SizedBox(
+          height: 64,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(children: [
+              Text(spec.name.isEmpty ? spec.bigUnit : spec.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+              const SizedBox(width: 12),
+              Expanded(child: Text(spec.conversion(), style: const TextStyle(fontSize: 14, color: Color(0xFF3C4A43)))),
+              if (isLast) const Text('上次买的', style: TextStyle(fontSize: 12, color: C.accent)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 换买家：拼音首字母或名字搜。返回 null 表示取消；返回 walkIn 表示临时客户。
+class BuyerChoice {
+  BuyerChoice(this.buyer);
+  final Buyer? buyer; // null = 临时客户
+}
+
+Future<BuyerChoice?> showBuyerPicker(BuildContext context) =>
+    showDialog<BuyerChoice>(context: context, builder: (_) => const _BuyerPicker());
+
+class _BuyerPicker extends ConsumerStatefulWidget {
+  const _BuyerPicker();
+
+  @override
+  ConsumerState<_BuyerPicker> createState() => _BuyerPickerState();
+}
+
+class _BuyerPickerState extends ConsumerState<_BuyerPicker> {
+  List<Buyer> _rows = [];
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _search('');
+  }
+
+  Future<void> _search(String q) async {
+    try {
+      final rows = await ref.read(apiProvider).get('/buyers', query: {if (q.isNotEmpty) 'q': q}) as List;
+      if (!mounted) return;
+      setState(() {
+        _rows = [for (final r in rows) Buyer.fromJson(r as Map<String, dynamic>)].where((b) => !b.isWalkIn).toList();
+        _error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: SizedBox(
+        width: 520,
+        height: 600,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                const Expanded(child: Text('选买家', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
+                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close, size: 18)),
+              ]),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('buyer.search'),
+                autofocus: true,
+                onChanged: _search,
+                decoration: const InputDecoration(hintText: '名字或拼音首字母', prefixIcon: Icon(Icons.search, size: 18)),
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                key: const Key('buyer.pick.walkin'),
+                title: const Text('临时客户'),
+                subtitle: const Text('散客，默认现结'),
+                onTap: () => Navigator.pop(context, BuyerChoice(null)),
+              ),
+              const Divider(height: 1),
+              if (_error != null) Padding(padding: const EdgeInsets.all(8), child: Text(_error!, style: const TextStyle(color: C.warn))),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: _rows.length,
+                  itemBuilder: (_, i) {
+                    final b = _rows[i];
+                    return ListTile(
+                      key: Key('buyer.pick.${b.id}'),
+                      title: Text(b.name),
+                      subtitle: Text([
+                        if (b.activePoints.isNotEmpty) '${b.activePoints.length} 个收货点',
+                        b.isCash ? '现结' : '赊欠',
+                      ].join(' · ')),
+                      trailing: b.debt > 0 ? Text('欠 ${money(b.debt)}', style: const TextStyle(color: C.warn)) : null,
+                      onTap: () => Navigator.pop(context, BuyerChoice(b)),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 选收货点（加一组）。返回 -1 = 取消，null = 不分收货点。
+Future<int?> showPointPicker(BuildContext context, List<DeliveryPoint> points) async {
+  final r = await showDialog<int>(
+    context: context,
+    builder: (ctx) => SimpleDialog(
+      title: const Text('加到哪个收货点'),
+      children: [
+        for (final p in points)
+          SimpleDialogOption(
+            key: Key('point.pick.${p.id}'),
+            onPressed: () => Navigator.pop(ctx, p.id),
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(p.name, style: const TextStyle(fontSize: 16))),
+          ),
+        SimpleDialogOption(
+          key: const Key('point.pick.none'),
+          onPressed: () => Navigator.pop(ctx, 0),
+          child: const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('不分收货点', style: TextStyle(fontSize: 16, color: C.text2))),
+        ),
+      ],
+    ),
+  );
+  if (r == null) return -1;
+  return r == 0 ? null : r;
+}
+
+/// 手写一条备注。
+Future<String?> showNoteInput(BuildContext context) {
+  final ctrl = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('手写备注'),
+      content: TextField(key: const Key('note.input'), controller: ctrl, autofocus: true, onSubmitted: (v) => Navigator.pop(ctx, v.trim())),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+        FilledButton(key: const Key('note.save'), onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('加上')),
+      ],
+    ),
+  );
+}
