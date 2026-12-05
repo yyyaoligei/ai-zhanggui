@@ -498,11 +498,21 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
                 ),
             ],
           ),
-          if (msg != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(msg!, style: TextStyle(color: msgWarn ? C.warn : C.accent)),
+          // 提示占的位置一直留着，出提示时按钮不往上跳
+          SizedBox(
+            height: 28,
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: msg == null
+                  ? null
+                  : Text(
+                      msg!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: msgWarn ? C.warn : C.accent),
+                    ),
             ),
+          ),
         ],
       ),
     );
