@@ -5,14 +5,7 @@ import 'cart.dart';
 /// 全用整数算，避免 40×1.2 变成 48.0000001 再向上凑成 49。
 /// mode：mul 成本×n、add 成本+n 元、fixed 固定价 n 元、none 不设。
 /// 算不出来（没公式、没填数、没成本、换算是 0）返回 null。
-int? formulaPrice({
-  required String mode,
-  required String value,
-  required String round,
-  required int? costBig,
-  required String perBig,
-  required String unit,
-}) {
+int? formulaPrice({required String mode, required String value, required String round, required int? costBig, required String perBig, required String unit}) {
   final v = value.trim();
   if (mode == 'none' || v.isEmpty || !RegExp(r'^\d*\.?\d*$').hasMatch(v) || v == '.') return null;
   final valueMilli = Qty.parse(v);

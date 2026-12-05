@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../printing/printer.dart';
@@ -68,18 +69,30 @@ class _MeScreenState extends ConsumerState<MeScreen> {
             _row('员工', '${me.name}（${me.isOwner ? '档主' : '收银员'}）'),
             _row('服务器', s.server),
             const SizedBox(height: 16),
-            OutlinedButton(key: const Key('me.logout'), onPressed: () => ref.read(sessionProvider.notifier).logout(), child: const Text('退出登录')),
+            FButton(variant: .outline, mainAxisSize: .min, key: const Key('me.logout'), onPress: () => ref.read(sessionProvider.notifier).logout(), child: const Text('退出登录')),
           ]),
           const SizedBox(height: 16),
           _card('小票打印机（局域网 80 毫米）', [
-            Row(children: [
-              Expanded(
-                flex: 3,
-                child: TextField(key: const Key('printer.host'), controller: _host, decoration: const InputDecoration(labelText: '打印机 IP', hintText: '例如 192.168.1.80')),
-              ),
-              const SizedBox(width: 12),
-              Expanded(child: TextField(key: const Key('printer.port'), controller: _port, decoration: const InputDecoration(labelText: '端口'))),
-            ]),
+            Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: TextField(
+                    key: const Key('printer.host'),
+                    controller: _host,
+                    decoration: const InputDecoration(labelText: '打印机 IP', hintText: '例如 192.168.1.80'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    key: const Key('printer.port'),
+                    controller: _port,
+                    decoration: const InputDecoration(labelText: '端口'),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
             SwitchListTile(
               key: const Key('printer.slips'),
@@ -89,13 +102,18 @@ class _MeScreenState extends ConsumerState<MeScreen> {
               title: const Text('分收货点的单：每个收货点多打一张装货单（不写钱）'),
             ),
             const SizedBox(height: 8),
-            Row(children: [
-              FilledButton(key: const Key('printer.save'), onPressed: _save, child: const Text('保存')),
-              const SizedBox(width: 12),
-              OutlinedButton(key: const Key('printer.test'), onPressed: _test, child: const Text('测试打印')),
-              const SizedBox(width: 16),
-              if (_msg != null) Flexible(child: Text(_msg!, style: TextStyle(color: _msgOk ? C.accent : C.warn))),
-            ]),
+            Row(
+              children: [
+                FButton(mainAxisSize: .min, key: const Key('printer.save'), onPress: _save, child: const Text('保存')),
+                const SizedBox(width: 12),
+                FButton(variant: .outline, mainAxisSize: .min, key: const Key('printer.test'), onPress: _test, child: const Text('测试打印')),
+                const SizedBox(width: 16),
+                if (_msg != null)
+                  Flexible(
+                    child: Text(_msg!, style: TextStyle(color: _msgOk ? C.accent : C.warn)),
+                  ),
+              ],
+            ),
           ]),
         ],
       ),
@@ -103,28 +121,39 @@ class _MeScreenState extends ConsumerState<MeScreen> {
   }
 
   Widget _card(String title, List<Widget> children) => SizedBox(
-        width: 560,
-        child: Material(
-          color: C.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: C.line)),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 12),
-              ...children,
-            ]),
-          ),
+    width: 560,
+    child: Material(
+      color: C.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: C.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 12),
+            ...children,
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _row(String k, String v) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(children: [
-          SizedBox(width: 72, child: Text(k, style: const TextStyle(color: C.text2))),
-          Expanded(child: Text(v)),
-        ]),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 72,
+          child: Text(k, style: const TextStyle(color: C.text2)),
+        ),
+        Expanded(child: Text(v)),
+      ],
+    ),
+  );
 }
 
 /// 让界面拿到一个 Ref 去读写打印设置。

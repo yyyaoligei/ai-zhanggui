@@ -42,6 +42,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   charset: ^2.0.1
+  forui: ^0.28.1
 
 dev_dependencies:
   flutter_test:
@@ -65,6 +66,16 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # 思源黑体（Adobe，SIL OFL），assets/fonts/LICENSE.txt
+  fonts:
+    - family: Source Han Sans SC
+      fonts:
+        - asset: assets/fonts/SourceHanSansSC-Regular.otf
+        - asset: assets/fonts/SourceHanSansSC-Medium.otf
+          weight: 500
+        - asset: assets/fonts/SourceHanSansSC-Bold.otf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

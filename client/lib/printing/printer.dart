@@ -49,11 +49,7 @@ class PrintSettings {
 
 PrintSettings readPrintSettings(Ref ref) {
   final p = ref.read(prefsProvider);
-  return PrintSettings(
-    host: p.getString('printer_host') ?? '',
-    port: p.getInt('printer_port') ?? 9100,
-    slipsPerPoint: p.getBool('slips_per_point') ?? false,
-  );
+  return PrintSettings(host: p.getString('printer_host') ?? '', port: p.getInt('printer_port') ?? 9100, slipsPerPoint: p.getBool('slips_per_point') ?? false);
 }
 
 Future<void> savePrintSettings(Ref ref, PrintSettings s) async {

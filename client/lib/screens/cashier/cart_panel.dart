@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../state/cart.dart';
@@ -7,9 +8,9 @@ import '../../motion.dart';
 import '../../theme.dart';
 import 'dialogs.dart';
 
-const _line = Color(0xFFE1E6E3);
-const _soft = Color(0xFFEEF1EF);
-const _muted = Color(0xFF5B6B63);
+const _line = Color(0xFFE4E4E7);
+const _soft = Color(0xFFF4F4F5);
+const _muted = Color(0xFF71717A);
 
 /// 右侧：标签页、买家、购物车、合计和按钮。
 class CartPanel extends ConsumerWidget {
@@ -51,7 +52,7 @@ class CartPanel extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     decoration: BoxDecoration(
-                      color: i == c.current ? C.surface : const Color(0xFFF2F4F3),
+                      color: i == c.current ? C.surface : const Color(0xFFF4F4F5),
                       border: i == c.current
                           ? const Border(
                               top: BorderSide(color: _line),
@@ -100,8 +101,8 @@ class CartPanel extends ConsumerWidget {
         builder: (ctx) => AlertDialog(
           content: Text('单${i + 1} 里还有货，确定不要了？'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('留着')),
-            FilledButton(key: const Key('tab.close.yes'), onPressed: () => Navigator.pop(ctx, true), child: const Text('不要了')),
+            FButton(variant: .ghost, mainAxisSize: .min, onPress: () => Navigator.pop(ctx, false), child: const Text('留着')),
+            FButton(mainAxisSize: .min, key: const Key('tab.close.yes'), onPress: () => Navigator.pop(ctx, true), child: const Text('不要了')),
           ],
         ),
       );
@@ -165,9 +166,11 @@ class CartPanel extends ConsumerWidget {
               ],
             ),
           ),
-          OutlinedButton(
+          FButton(
+            variant: .outline,
+            mainAxisSize: .min,
             key: const Key('buyer.change'),
-            onPressed: () async {
+            onPress: () async {
               final r = await showBuyerPicker(context);
               if (r != null) await c.setBuyer(r.buyer);
             },
@@ -184,7 +187,7 @@ class CartPanel extends ConsumerWidget {
     final usePoints = (b?.activePoints.isNotEmpty ?? false) || d.lines.any((l) => l.pointId != null);
     final children = <Widget>[
       Container(
-        color: const Color(0xFFF7F9F8),
+        color: const Color(0xFFFAFAFA),
         padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
         child: const _Row(
           cells: ['货品', '数量', '单价', '小计'],
@@ -220,31 +223,35 @@ class CartPanel extends ConsumerWidget {
           ),
         );
         // 展开 / 收起：高度平滑变化
-        children.add(AnimatedSize(
-          duration: Motion.enter,
-          curve: Motion.ease,
-          alignment: Alignment.topCenter,
-          child: d.folded.contains(g.pointId)
-              ? const SizedBox(width: double.infinity)
-              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  for (final i in g.indexes)
-                    _LineRow(line: d.lines[i], index: i, indent: true, onTap: () => c.selectLine(i), onRemove: () => _confirmRemove(context, c, i)),
-                ]),
-        ));
+        children.add(
+          AnimatedSize(
+            duration: Motion.enter,
+            curve: Motion.ease,
+            alignment: Alignment.topCenter,
+            child: d.folded.contains(g.pointId)
+                ? const SizedBox(width: double.infinity)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [for (final i in g.indexes) _LineRow(line: d.lines[i], index: i, indent: true, onTap: () => c.selectLine(i), onRemove: () => _confirmRemove(context, c, i))],
+                  ),
+          ),
+        );
       }
       children.add(
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: Row(
             children: [
-              OutlinedButton.icon(
+              FButton(
+                variant: .outline,
+                mainAxisSize: .min,
                 key: const Key('group.add'),
-                onPressed: () async {
+                onPress: () async {
                   final id = await showPointPicker(context, b?.activePoints ?? const []);
                   if (id != -1) c.setActivePoint(id);
                 },
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text('收货点'),
+                prefix: const Icon(Icons.add, size: 16),
+                child: const Text('收货点'),
               ),
             ],
           ),
@@ -278,13 +285,8 @@ class CartPanel extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         content: Text('删掉「${c.draft.lines[i].title}」？', style: const TextStyle(fontSize: 17)),
         actions: [
-          TextButton(key: const Key('line.x.no'), onPressed: () => Navigator.pop(ctx, false), child: const Text('不删')),
-          FilledButton(
-            key: const Key('line.x.yes'),
-            style: FilledButton.styleFrom(backgroundColor: C.warn),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删掉'),
-          ),
+          FButton(variant: .ghost, mainAxisSize: .min, key: const Key('line.x.no'), onPress: () => Navigator.pop(ctx, false), child: const Text('不删')),
+          FButton(variant: .destructive, mainAxisSize: .min, key: const Key('line.x.yes'), onPress: () => Navigator.pop(ctx, true), child: const Text('删掉')),
         ],
       ),
     );
@@ -329,10 +331,10 @@ class CartPanel extends ConsumerWidget {
                 flex: 2,
                 child: SizedBox(
                   height: 52,
-                  child: FilledButton(
+                  child: FButton(
+                    mainAxisSize: .min,
                     key: const Key('settle'),
-                    onPressed: onSettle,
-                    style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                    onPress: onSettle,
                     child: const Text('下单结算', style: TextStyle(fontSize: 18)),
                   ),
                 ),
@@ -346,10 +348,11 @@ class CartPanel extends ConsumerWidget {
 
   Widget _bigOutlined(String label, Key key, VoidCallback? onTap) => SizedBox(
     height: 52,
-    child: OutlinedButton(
+    child: FButton(
+      variant: .outline,
+      mainAxisSize: .min,
       key: key,
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+      onPress: onTap,
       child: Text(label, style: const TextStyle(fontSize: 16)),
     ),
   );
@@ -413,8 +416,21 @@ class _LineRow extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(line.title, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                if (line.note.isNotEmpty) Text('备注：${line.note}', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: _muted)),
+                Text(
+                  line.title,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                if (line.note.isNotEmpty)
+                  Text(
+                    '备注：${line.note}',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: _muted),
+                  ),
               ],
             ),
             Text(noQty ? '没填' : '${Qty.format(line.qty)} ${line.unitName}', style: TextStyle(color: noQty ? C.warn : null)),
@@ -448,8 +464,8 @@ class _GroupHeader extends StatelessWidget {
         margin: const EdgeInsets.only(top: 8),
         padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFFE3F1E9) : const Color(0xFFF1F3F2),
-          border: Border(left: BorderSide(color: active ? C.accent : const Color(0xFFC9D2CD), width: 4)),
+          color: active ? const Color(0xFFE4E4E7) : const Color(0xFFF4F4F5),
+          border: Border(left: BorderSide(color: active ? C.accent : const Color(0xFFD4D4D8), width: 4)),
         ),
         child: Row(
           children: [
@@ -467,22 +483,28 @@ class _GroupHeader extends StatelessWidget {
               ),
             const Spacer(),
             if (onMove != null)
-              TextButton(
+              FButton(
+                variant: .ghost,
+                mainAxisSize: .min,
                 key: Key('group.move.${group.pointId ?? 'none'}'),
-                onPressed: onMove,
-                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                onPress: onMove,
                 child: Text(none ? '分到收货点' : '换收货点', style: const TextStyle(fontSize: 13)),
               ),
             Text('${group.count} 样', style: const TextStyle(color: _muted, fontSize: 13)),
             const SizedBox(width: 12),
             Text(money(group.total), style: const TextStyle(fontWeight: FontWeight.w600)),
             IconButton(
-            key: Key('group.fold.${group.pointId ?? 'none'}'),
-            tooltip: folded ? '展开' : '收起',
-            onPressed: onFold,
-            visualDensity: VisualDensity.compact,
-            icon: AnimatedRotation(turns: folded ? 0.5 : 0, duration: Motion.enter, curve: Motion.ease, child: const Icon(Icons.expand_less, size: 20, color: _muted)),
-          ),
+              key: Key('group.fold.${group.pointId ?? 'none'}'),
+              tooltip: folded ? '展开' : '收起',
+              onPressed: onFold,
+              visualDensity: VisualDensity.compact,
+              icon: AnimatedRotation(
+                turns: folded ? 0.5 : 0,
+                duration: Motion.enter,
+                curve: Motion.ease,
+                child: const Icon(Icons.expand_less, size: 20, color: _muted),
+              ),
+            ),
           ],
         ),
       ),

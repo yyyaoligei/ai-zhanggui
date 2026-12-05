@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
@@ -10,11 +11,15 @@ import '../state/session.dart';
 import '../theme.dart';
 import 'shell.dart';
 
-const _muted = Color(0xFF5B6B63);
-const _line = Color(0xFFE1E6E3);
+const _muted = Color(0xFF71717A);
+const _line = Color(0xFFE4E4E7);
 
 const statusLabel = {'credit': '赊欠', 'paid': '已结', 'void': '已作废', 'superseded': '已改掉'};
-Color statusColor(String s) => switch (s) { 'credit' => C.warn, 'paid' => C.accent, _ => C.text3 };
+Color statusColor(String s) => switch (s) {
+  'credit' => C.warn,
+  'paid' => C.accent,
+  _ => C.text3,
+};
 
 String _day(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 String _n(int fen) => money(fen).substring(1);
@@ -51,11 +56,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   Future<void> _load() async {
     setState(() => loading = true);
     try {
-      final r = await ref.read(apiProvider).get('/orders', query: {
-        'day_from': _day(from),
-        'day_to': _day(to),
-        'status': ?status,
-      }) as List;
+      final r = await ref.read(apiProvider).get('/orders', query: {'day_from': _day(from), 'day_to': _day(to), 'status': ?status}) as List;
       setState(() {
         rows = r.cast<Map<String, dynamic>>();
         error = null;
@@ -82,105 +83,135 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final q = query.trim().toUpperCase();
     final shown = q.isEmpty ? rows : rows.where((o) => (o['buyer_name'] as String).toUpperCase().contains(q) || '${o['ticket_no']}'.contains(q)).toList();
     final total = shown.where((o) => o['status'] != 'void').fold<int>(0, (a, o) => a + (o['receivable'] as int));
-    return Row(children: [
-      SizedBox(
-        width: 520,
-        child: Container(
-          decoration: const BoxDecoration(color: C.surface, border: Border(right: BorderSide(color: _line))),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Row(children: [
-                const Text('订单', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-                const Spacer(),
-                _rangeButton('今天', 0),
-                _rangeButton('昨天', 1),
-                _rangeButton('近7天', 6),
-                TextButton(
-                  key: const Key('filter.date'),
-                  onPressed: () async {
-                    final r = await showDateRangePicker(
-                      context: context,
-                      firstDate: DateTime(2026),
-                      lastDate: _today(),
-                      initialDateRange: DateTimeRange(start: from, end: to),
-                    );
-                    if (r != null) {
-                      setState(() {
-                        from = r.start;
-                        to = r.end;
-                      });
-                      _load();
-                    }
-                  },
-                  child: const Text('选日期'),
-                ),
-              ]),
+    return Row(
+      children: [
+        SizedBox(
+          width: 520,
+          child: Container(
+            decoration: const BoxDecoration(
+              color: C.surface,
+              border: Border(right: BorderSide(color: _line)),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(children: [
-                for (final (k, label) in [(null, '全部'), ('credit', '赊欠'), ('paid', '已结'), ('void', '已作废')])
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Row(
+                    children: [
+                      const Text('订单', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+                      const Spacer(),
+                      _rangeButton('今天', 0),
+                      _rangeButton('昨天', 1),
+                      _rangeButton('近7天', 6),
+                      FButton(
+                        variant: .ghost,
+                        mainAxisSize: .min,
+                        key: const Key('filter.date'),
+                        onPress: () async {
+                          final r = await showDateRangePicker(
+                            context: context,
+                            firstDate: DateTime(2026),
+                            lastDate: _today(),
+                            initialDateRange: DateTimeRange(start: from, end: to),
+                          );
+                          if (r != null) {
+                            setState(() {
+                              from = r.start;
+                              to = r.end;
+                            });
+                            _load();
+                          }
+                        },
+                        child: const Text('选日期'),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      for (final (k, label) in [(null, '全部'), ('credit', '赊欠'), ('paid', '已结'), ('void', '已作废')])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            key: Key('filter.${k ?? 'all'}'),
+                            label: Text(label),
+                            selected: status == k,
+                            onSelected: (_) {
+                              setState(() => status = k);
+                              _load();
+                            },
+                          ),
+                        ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          key: const Key('orders.search'),
+                          onChanged: (v) => setState(() => query = v),
+                          decoration: const InputDecoration(
+                            hintText: '买家或票号',
+                            prefixIcon: Icon(Icons.search, size: 18),
+                            prefixIconConstraints: BoxConstraints(minWidth: 40, minHeight: 38),
+                            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Text('${from == to ? _day(from) : '${_day(from)} 到 ${_day(to)}'}　${shown.length} 张　合计 ${money(total)}', style: const TextStyle(color: _muted, fontSize: 13)),
+                ),
+                if (error != null)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      key: Key('filter.${k ?? 'all'}'),
-                      label: Text(label),
-                      selected: status == k,
-                      onSelected: (_) {
-                        setState(() => status = k);
-                        _load();
-                      },
-                    ),
+                    padding: const EdgeInsets.all(16),
+                    child: Text(error!, style: const TextStyle(color: C.warn)),
                   ),
-                const SizedBox(width: 8),
                 Expanded(
-                  child: TextField(
-                    key: const Key('orders.search'),
-                    onChanged: (v) => setState(() => query = v),
-                    decoration: const InputDecoration(hintText: '买家或票号', prefixIcon: Icon(Icons.search, size: 18), prefixIconConstraints: BoxConstraints(minWidth: 40, minHeight: 38), contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 9)),
-                  ),
+                  child: loading && rows.isEmpty
+                      ? const Center(child: CircularProgressIndicator())
+                      : ListView.builder(
+                          itemCount: shown.length,
+                          itemBuilder: (_, i) => _OrderRow(order: shown[i], selected: selected?['id'] == shown[i]['id'], onTap: () => setState(() => selected = shown[i])),
+                        ),
                 ),
-              ]),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Text(
-                '${from == to ? _day(from) : '${_day(from)} 到 ${_day(to)}'}　${shown.length} 张　合计 ${money(total)}',
-                style: const TextStyle(color: _muted, fontSize: 13),
-              ),
-            ),
-            if (error != null) Padding(padding: const EdgeInsets.all(16), child: Text(error!, style: const TextStyle(color: C.warn))),
-            Expanded(
-              child: loading && rows.isEmpty
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView.builder(
-                      itemCount: shown.length,
-                      itemBuilder: (_, i) => _OrderRow(order: shown[i], selected: selected?['id'] == shown[i]['id'], onTap: () => setState(() => selected = shown[i])),
-                    ),
-            ),
-          ]),
+          ),
         ),
-      ),
-      Expanded(
-        child: selected == null
-            ? const Center(child: Text('点左边的单看明细', style: TextStyle(color: C.text3)))
-            : _OrderDetail(order: selected!, onChanged: (o) {
-                setState(() => selected = o);
-                _load();
-              }),
-      ),
-    ]);
+        Expanded(
+          child: selected == null
+              ? const Center(
+                  child: Text('点左边的单看明细', style: TextStyle(color: C.text3)),
+                )
+              : _OrderDetail(
+                  order: selected!,
+                  onChanged: (o) {
+                    setState(() => selected = o);
+                    _load();
+                  },
+                ),
+        ),
+      ],
+    );
   }
 
   Widget _rangeButton(String label, int back) {
     final t = _today();
     final f = t.subtract(Duration(days: back));
     final on = from == f && to == (back == 1 ? f : t);
-    return TextButton(
+    return FButton(
+      variant: .ghost,
+      mainAxisSize: .min,
       key: Key('range.$back'),
-      onPressed: () => _range(back),
-      child: Text(label, style: TextStyle(color: on ? C.accent : _muted, fontWeight: on ? FontWeight.w600 : FontWeight.w400)),
+      onPress: () => _range(back),
+      child: Text(
+        label,
+        style: TextStyle(color: on ? C.accent : _muted, fontWeight: on ? FontWeight.w600 : FontWeight.w400),
+      ),
     );
   }
 }
@@ -201,24 +232,39 @@ class _OrderRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFEAF5EF) : null,
-          border: const Border(bottom: BorderSide(color: Color(0xFFEEF1EF))),
+          color: selected ? const Color(0xFFF4F4F5) : null,
+          border: const Border(bottom: BorderSide(color: Color(0xFFF4F4F5))),
         ),
-        child: Row(children: [
-          SizedBox(width: 80, child: Text('#${order['ticket_no']}', style: const TextStyle(fontWeight: FontWeight.w600))),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(order['buyer_name'] as String, style: const TextStyle(fontSize: 15)),
-              Text(
-                '${t.month}-${t.day} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}　${(order['lines'] as List).length} 样${(order['version'] as int) > 1 ? '　改过' : ''}',
-                style: const TextStyle(fontSize: 12, color: _muted),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 80,
+              child: Text('#${order['ticket_no']}', style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(order['buyer_name'] as String, style: const TextStyle(fontSize: 15)),
+                  Text(
+                    '${t.month}-${t.day} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}　${(order['lines'] as List).length} 样${(order['version'] as int) > 1 ? '　改过' : ''}',
+                    style: const TextStyle(fontSize: 12, color: _muted),
+                  ),
+                ],
               ),
-            ]),
-          ),
-          Text(money(order['receivable'] as int), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-          const SizedBox(width: 12),
-          SizedBox(width: 52, child: Text(statusLabel[st] ?? st, textAlign: TextAlign.right, style: TextStyle(color: statusColor(st)))),
-        ]),
+            ),
+            Text(money(order['receivable'] as int), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 52,
+              child: Text(
+                statusLabel[st] ?? st,
+                textAlign: TextAlign.right,
+                style: TextStyle(color: statusColor(st)),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -238,9 +284,9 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
   bool msgWarn = false;
 
   void _say(String m, {bool warn = false}) => setState(() {
-        msg = m;
-        msgWarn = warn;
-      });
+    msg = m;
+    msgWarn = warn;
+  });
 
   Future<void> _reprint() async {
     try {
@@ -259,19 +305,23 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('作废 #${widget.order['ticket_no']}'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('作废后这张单不算钱也不算库存，记录还留着。', style: TextStyle(color: _muted)),
-          const SizedBox(height: 12),
-          TextField(key: const Key('void.reason'), controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: '为什么作废')),
-        ]),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('作废后这张单不算钱也不算库存，记录还留着。', style: TextStyle(color: _muted)),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('void.reason'),
+              controller: ctrl,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: '为什么作废'),
+            ),
+          ],
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('不作废')),
-          FilledButton(
-            key: const Key('void.ok'),
-            style: FilledButton.styleFrom(backgroundColor: C.warn),
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('作废'),
-          ),
+          FButton(variant: .ghost, mainAxisSize: .min, onPress: () => Navigator.pop(ctx), child: const Text('不作废')),
+          FButton(variant: .destructive, mainAxisSize: .min, key: const Key('void.ok'), onPress: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('作废')),
         ],
       ),
     );
@@ -309,15 +359,18 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
           title: Text('#${widget.order['ticket_no']} 改单记录'),
           content: SizedBox(
             width: 480,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              for (final o in rows)
-                ListTile(
-                  title: Text('第 ${o['version']} 版　${money(o['receivable'] as int)}　${statusLabel[o['status']] ?? o['status']}'),
-                  subtitle: Text([for (final l in o['lines'] as List) '${l['product_name']} ${_qty(l['qty'])}${l['unit_name']}'].join('、')),
-                ),
-            ]),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final o in rows)
+                  ListTile(
+                    title: Text('第 ${o['version']} 版　${money(o['receivable'] as int)}　${statusLabel[o['status']] ?? o['status']}'),
+                    subtitle: Text([for (final l in o['lines'] as List) '${l['product_name']} ${_qty(l['qty'])}${l['unit_name']}'].join('、')),
+                  ),
+              ],
+            ),
           ),
-          actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('关'))],
+          actions: [FButton(mainAxisSize: .min, onPress: () => Navigator.pop(ctx), child: const Text('关'))],
         ),
       );
     } on ApiError catch (e) {
@@ -339,77 +392,122 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
     return Padding(
       key: const Key('order.detail'),
       padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Text('#${o['ticket_no']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-          const SizedBox(width: 12),
-          Text(o['buyer_name'] as String, style: const TextStyle(fontSize: 18)),
-          const SizedBox(width: 12),
-          Text(statusLabel[st] ?? st, style: TextStyle(color: statusColor(st), fontWeight: FontWeight.w600)),
-          if ((o['version'] as int) > 1) Text('　第 ${o['version']} 版', style: const TextStyle(color: _muted)),
-          const Spacer(),
-          Text('开单日期 ${o['order_date']}', style: const TextStyle(color: _muted)),
-        ]),
-        const SizedBox(height: 16),
-        Expanded(
-          child: Container(
-            decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: _line)),
-            child: ListView(children: [
-              for (final e in groups.entries) ...[
-                if (split)
-                  Container(
-                    color: const Color(0xFFF7F9F8),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    child: Row(children: [
-                      Text(e.key ?? '没分收货点', style: const TextStyle(fontWeight: FontWeight.w600)),
-                      const Spacer(),
-                      Text('小计 ${money(e.value.fold<int>(0, (a, l) => a + (l['amount'] as int)))}', style: const TextStyle(color: _muted)),
-                    ]),
-                  ),
-                for (final l in e.value)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFEEF1EF)))),
-                    child: Row(children: [
-                      Expanded(
-                        flex: 3,
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(_title(l), style: const TextStyle(fontWeight: FontWeight.w600)),
-                          if ((l['note'] as String?)?.isNotEmpty ?? false) Text('备注：${l['note']}', style: const TextStyle(fontSize: 12, color: _muted)),
-                        ]),
-                      ),
-                      Expanded(flex: 2, child: Text('${_qty(l['qty'])} ${l['unit_name']}')),
-                      Expanded(flex: 2, child: Text('${money(l['unit_price'] as int)}/${l['unit_name']}')),
-                      Expanded(flex: 2, child: Text(money(l['amount'] as int), textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w600))),
-                    ]),
-                  ),
-              ],
-            ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text('#${o['ticket_no']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+              const SizedBox(width: 12),
+              Text(o['buyer_name'] as String, style: const TextStyle(fontSize: 18)),
+              const SizedBox(width: 12),
+              Text(
+                statusLabel[st] ?? st,
+                style: TextStyle(color: statusColor(st), fontWeight: FontWeight.w600),
+              ),
+              if ((o['version'] as int) > 1) Text('　第 ${o['version']} 版', style: const TextStyle(color: _muted)),
+              const Spacer(),
+              Text('开单日期 ${o['order_date']}', style: const TextStyle(color: _muted)),
+            ],
           ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(spacing: 24, children: [
-          Text('货款 ${_n(o['goods_total'] as int)}'),
-          if ((o['discount'] as int) > 0) Text('优惠 ${_n(o['discount'] as int)}'),
-          if ((o['surcharge'] as int) > 0) Text('多收 ${_n(o['surcharge'] as int)}'),
-          Text('应收 ${_n(o['receivable'] as int)}', style: const TextStyle(fontWeight: FontWeight.w600)),
-          Text('实收 ${_n(o['paid'] as int)}'),
-          Text('还欠 ${_n(o['unpaid'] as int)}', style: const TextStyle(color: C.warn)),
-          if ((o['note'] as String?)?.isNotEmpty ?? false) Text('备注：${o['note']}'),
-        ]),
-        const SizedBox(height: 16),
-        Row(children: [
-          if (live) FilledButton(key: const Key('order.edit'), onPressed: _edit, child: const Text('改单')),
-          if (live) const SizedBox(width: 12),
-          OutlinedButton(key: const Key('order.reprint'), onPressed: st == 'void' ? null : _reprint, child: const Text('重打小票')),
-          const SizedBox(width: 12),
-          OutlinedButton(key: const Key('order.history'), onPressed: _history, child: const Text('改单记录')),
-          const Spacer(),
-          if (live)
-            TextButton(key: const Key('order.void'), onPressed: _void, child: const Text('作废', style: TextStyle(color: C.warn))),
-        ]),
-        if (msg != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(msg!, style: TextStyle(color: msgWarn ? C.warn : C.accent))),
-      ]),
+          const SizedBox(height: 16),
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                color: C.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _line),
+              ),
+              child: ListView(
+                children: [
+                  for (final e in groups.entries) ...[
+                    if (split)
+                      Container(
+                        color: const Color(0xFFFAFAFA),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: Row(
+                          children: [
+                            Text(e.key ?? '没分收货点', style: const TextStyle(fontWeight: FontWeight.w600)),
+                            const Spacer(),
+                            Text('小计 ${money(e.value.fold<int>(0, (a, l) => a + (l['amount'] as int)))}', style: const TextStyle(color: _muted)),
+                          ],
+                        ),
+                      ),
+                    for (final l in e.value)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: const BoxDecoration(
+                          border: Border(bottom: BorderSide(color: Color(0xFFF4F4F5))),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(_title(l), style: const TextStyle(fontWeight: FontWeight.w600)),
+                                  if ((l['note'] as String?)?.isNotEmpty ?? false) Text('备注：${l['note']}', style: const TextStyle(fontSize: 12, color: _muted)),
+                                ],
+                              ),
+                            ),
+                            Expanded(flex: 2, child: Text('${_qty(l['qty'])} ${l['unit_name']}')),
+                            Expanded(flex: 2, child: Text('${money(l['unit_price'] as int)}/${l['unit_name']}')),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                money(l['amount'] as int),
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 24,
+            children: [
+              Text('货款 ${_n(o['goods_total'] as int)}'),
+              if ((o['discount'] as int) > 0) Text('优惠 ${_n(o['discount'] as int)}'),
+              if ((o['surcharge'] as int) > 0) Text('多收 ${_n(o['surcharge'] as int)}'),
+              Text('应收 ${_n(o['receivable'] as int)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text('实收 ${_n(o['paid'] as int)}'),
+              Text('还欠 ${_n(o['unpaid'] as int)}', style: const TextStyle(color: C.warn)),
+              if ((o['note'] as String?)?.isNotEmpty ?? false) Text('备注：${o['note']}'),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              if (live) FButton(mainAxisSize: .min, key: const Key('order.edit'), onPress: _edit, child: const Text('改单')),
+              if (live) const SizedBox(width: 12),
+              FButton(variant: .outline, mainAxisSize: .min, key: const Key('order.reprint'), onPress: st == 'void' ? null : _reprint, child: const Text('重打小票')),
+              const SizedBox(width: 12),
+              FButton(variant: .outline, mainAxisSize: .min, key: const Key('order.history'), onPress: _history, child: const Text('改单记录')),
+              const Spacer(),
+              if (live)
+                FButton(
+                  variant: .ghost,
+                  mainAxisSize: .min,
+                  key: const Key('order.void'),
+                  onPress: _void,
+                  child: const Text('作废', style: TextStyle(color: C.warn)),
+                ),
+            ],
+          ),
+          if (msg != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(msg!, style: TextStyle(color: msgWarn ? C.warn : C.accent)),
+            ),
+        ],
+      ),
     );
   }
 }

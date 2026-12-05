@@ -24,11 +24,7 @@ class Me {
 /// 跟 AI掌柜 服务器说话。金额都是「分」。
 class ApiClient {
   ApiClient({required String baseUrl, this.token, HttpClientAdapter? adapter})
-      : _dio = Dio(BaseOptions(
-          baseUrl: baseUrl,
-          connectTimeout: const Duration(seconds: 5),
-          receiveTimeout: const Duration(seconds: 20),
-        )) {
+    : _dio = Dio(BaseOptions(baseUrl: baseUrl, connectTimeout: const Duration(seconds: 5), receiveTimeout: const Duration(seconds: 20))) {
     if (adapter != null) _dio.httpClientAdapter = adapter;
   }
 
@@ -43,8 +39,7 @@ class ApiClient {
     return Me(staffId: j['staff_id'] as int, name: j['name'] as String, role: j['role'] as String, token: token!);
   }
 
-  Future<dynamic> get(String path, {Map<String, dynamic>? query}) =>
-      _send(() => _dio.get(path, queryParameters: query, options: _opts()));
+  Future<dynamic> get(String path, {Map<String, dynamic>? query}) => _send(() => _dio.get(path, queryParameters: query, options: _opts()));
 
   Future<dynamic> post(String path, [Object? body]) => _send(() => _dio.post(path, data: body, options: _opts()));
 

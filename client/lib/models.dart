@@ -19,25 +19,34 @@ class Spec {
   });
 
   factory Spec.fromJson(Map<String, dynamic> j) => Spec(
-        id: j['id'] as int,
-        productId: j['product_id'] as int,
-        name: j['name'] as String? ?? '',
-        bigUnit: j['big_unit'] as String,
-        smallUnit: j['small_unit'] as String? ?? '',
-        perBig: _n(j['per_big']),
-        smallJin: _nn(j['small_jin']),
-        defaultSell: j['default_sell'] as String? ?? 'big',
-        stock: _n(j['stock']),
-        priceBig: j['price_big'] as int?,
-        priceSmall: j['price_small'] as int?,
-        active: j['active'] as bool? ?? true,
-      );
+    id: j['id'] as int,
+    productId: j['product_id'] as int,
+    name: j['name'] as String? ?? '',
+    bigUnit: j['big_unit'] as String,
+    smallUnit: j['small_unit'] as String? ?? '',
+    perBig: _n(j['per_big']),
+    smallJin: _nn(j['small_jin']),
+    defaultSell: j['default_sell'] as String? ?? 'big',
+    stock: _n(j['stock']),
+    priceBig: j['price_big'] as int?,
+    priceSmall: j['price_small'] as int?,
+    active: j['active'] as bool? ?? true,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id, 'product_id': productId, 'name': name, 'big_unit': bigUnit, 'small_unit': smallUnit,
-        'per_big': perBig.toString(), 'small_jin': smallJin?.toString(), 'default_sell': defaultSell,
-        'stock': stock.toString(), 'price_big': priceBig, 'price_small': priceSmall, 'active': active,
-      };
+    'id': id,
+    'product_id': productId,
+    'name': name,
+    'big_unit': bigUnit,
+    'small_unit': smallUnit,
+    'per_big': perBig.toString(),
+    'small_jin': smallJin?.toString(),
+    'default_sell': defaultSell,
+    'stock': stock.toString(),
+    'price_big': priceBig,
+    'price_small': priceSmall,
+    'active': active,
+  };
 
   final int id;
   final int productId;
@@ -81,15 +90,20 @@ class Product {
   Product({required this.id, required this.name, required this.pinyin, required this.categoryId, required this.specs});
 
   factory Product.fromJson(Map<String, dynamic> j) => Product(
-        id: j['id'] as int,
-        name: j['name'] as String,
-        pinyin: j['pinyin'] as String? ?? '',
-        categoryId: j['category_id'] as int?,
-        specs: [for (final s in (j['specs'] as List)) Spec.fromJson(s as Map<String, dynamic>)],
-      );
+    id: j['id'] as int,
+    name: j['name'] as String,
+    pinyin: j['pinyin'] as String? ?? '',
+    categoryId: j['category_id'] as int?,
+    specs: [for (final s in (j['specs'] as List)) Spec.fromJson(s as Map<String, dynamic>)],
+  );
 
-  Map<String, dynamic> toJson() =>
-      {'id': id, 'name': name, 'pinyin': pinyin, 'category_id': categoryId, 'specs': [for (final s in specs) s.toJson()]};
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'pinyin': pinyin,
+    'category_id': categoryId,
+    'specs': [for (final s in specs) s.toJson()],
+  };
 
   final int id;
   final String name;
@@ -110,13 +124,13 @@ class Category {
 class DeliveryPoint {
   DeliveryPoint({required this.id, required this.name, this.plate = '', this.phone = '', this.note = '', this.active = true});
   factory DeliveryPoint.fromJson(Map<String, dynamic> j) => DeliveryPoint(
-        id: j['id'] as int,
-        name: j['name'] as String,
-        plate: j['plate'] as String? ?? '',
-        phone: j['phone'] as String? ?? '',
-        note: j['note'] as String? ?? '',
-        active: j['active'] as bool? ?? true,
-      );
+    id: j['id'] as int,
+    name: j['name'] as String,
+    plate: j['plate'] as String? ?? '',
+    phone: j['phone'] as String? ?? '',
+    note: j['note'] as String? ?? '',
+    active: j['active'] as bool? ?? true,
+  );
   final int id;
   final String name;
   final String plate;
@@ -145,22 +159,22 @@ class Buyer {
   });
 
   factory Buyer.fromJson(Map<String, dynamic> j) => Buyer(
-        id: j['id'] as int,
-        name: j['name'] as String,
-        pinyin: j['pinyin'] as String? ?? '',
-        settleMode: j['settle_mode'] as String? ?? 'credit',
-        debt: j['debt'] as int? ?? 0,
-        caixmOldDebt: j['caixm_old_debt'] as int? ?? 0,
-        balance: j['balance'] as int? ?? 0,
-        pricelistId: j['pricelist_id'] as int?,
-        points: [for (final p in (j['points'] as List? ?? [])) DeliveryPoint.fromJson(p as Map<String, dynamic>)],
-        labelByItem: j['label_by_item'] as bool? ?? false,
-        labelByPoint: j['label_by_point'] as bool? ?? false,
-        isWalkIn: j['is_walk_in'] as bool? ?? false,
-        phone: j['phone'] as String? ?? '',
-        contact: j['contact'] as String? ?? '',
-        note: j['note'] as String? ?? '',
-      );
+    id: j['id'] as int,
+    name: j['name'] as String,
+    pinyin: j['pinyin'] as String? ?? '',
+    settleMode: j['settle_mode'] as String? ?? 'credit',
+    debt: j['debt'] as int? ?? 0,
+    caixmOldDebt: j['caixm_old_debt'] as int? ?? 0,
+    balance: j['balance'] as int? ?? 0,
+    pricelistId: j['pricelist_id'] as int?,
+    points: [for (final p in (j['points'] as List? ?? [])) DeliveryPoint.fromJson(p as Map<String, dynamic>)],
+    labelByItem: j['label_by_item'] as bool? ?? false,
+    labelByPoint: j['label_by_point'] as bool? ?? false,
+    isWalkIn: j['is_walk_in'] as bool? ?? false,
+    phone: j['phone'] as String? ?? '',
+    contact: j['contact'] as String? ?? '',
+    note: j['note'] as String? ?? '',
+  );
 
   final int id;
   final String name;
@@ -193,12 +207,9 @@ class PriceHints {
   PriceHints({this.lastSpecs = const {}, this.prices = const {}});
 
   factory PriceHints.fromJson(Map<String, dynamic> j) => PriceHints(
-        lastSpecs: {for (final e in (j['last_specs'] as Map).entries) int.parse(e.key.toString()): e.value as int},
-        prices: {
-          for (final p in (j['prices'] as List))
-            '${p['spec_id']}:${p['unit']}': PriceHint(p['price'] as int, p['source'] as String),
-        },
-      );
+    lastSpecs: {for (final e in (j['last_specs'] as Map).entries) int.parse(e.key.toString()): e.value as int},
+    prices: {for (final p in (j['prices'] as List)) '${p['spec_id']}:${p['unit']}': PriceHint(p['price'] as int, p['source'] as String)},
+  );
 
   final Map<int, int> lastSpecs;
   final Map<String, PriceHint> prices;

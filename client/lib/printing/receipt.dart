@@ -65,26 +65,18 @@ class Doc {
 
   /// 预览（测试和屏幕上看）：居中的行按纸宽补空格。
   List<String> preview() => [
-        for (final c in cmds)
-          switch (c.align) {
-            Align.left => c.text,
-            Align.center => _padLeft(c.text, (paperWidth + displayWidth(c.text) * (c.big ? 1 : 1)) ~/ 2),
-            Align.right => _padLeft(c.text, paperWidth),
-          },
-      ];
+    for (final c in cmds)
+      switch (c.align) {
+        Align.left => c.text,
+        Align.center => _padLeft(c.text, (paperWidth + displayWidth(c.text) * (c.big ? 1 : 1)) ~/ 2),
+        Align.right => _padLeft(c.text, paperWidth),
+      },
+  ];
 }
 
 class ReceiptInput {
-  ReceiptInput({
-    required this.order,
-    required this.shopName,
-    this.marketLine = '',
-    this.addressPhone = '',
-    this.cashier = '',
-    this.totalDebt,
-    this.points = const [],
-    Duration? utcOffset,
-  }) : utcOffset = utcOffset ?? DateTime.now().timeZoneOffset;
+  ReceiptInput({required this.order, required this.shopName, this.marketLine = '', this.addressPhone = '', this.cashier = '', this.totalDebt, this.points = const [], Duration? utcOffset})
+    : utcOffset = utcOffset ?? DateTime.now().timeZoneOffset;
 
   final Map<String, dynamic> order; // 服务器的 OrderOut
   final String shopName;

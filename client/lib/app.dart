@@ -1,3 +1,4 @@
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,8 +21,13 @@ class AiZhangguiApp extends ConsumerWidget {
       theme: buildTheme(),
       locale: const Locale('zh', 'CN'),
       supportedLocales: const [Locale('zh', 'CN')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      builder: (context, child) => RepaintBoundary(key: shotBoundary, child: child),
+      localizationsDelegates: [...FLocalizations.localizationsDelegates],
+      builder: (context, child) => FTheme(
+        data: buildFTheme(),
+        child: FToaster(
+          child: RepaintBoundary(key: shotBoundary, child: child),
+        ),
+      ),
       home: loggedIn ? const Shell() : const LoginScreen(),
     );
   }

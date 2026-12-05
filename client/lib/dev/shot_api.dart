@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../screens/shell.dart';
@@ -25,13 +26,14 @@ final shotBoundary = GlobalKey(debugLabel: 'shotBoundary');
 class ShotApi {
   ShotApi(this.container, {this.wait});
   final ProviderContainer container;
+
   /// 测试里换成 pumpAndSettle；真程序里等 700ms。
   final Future<void> Function()? wait;
 
   Map<String, Object> pages() => {
-        'pages': [for (final n in navItems) n.label],
-        'current': navItems[container.read(navIndexProvider)].label,
-      };
+    'pages': [for (final n in navItems) n.label],
+    'current': navItems[container.read(navIndexProvider)].label,
+  };
 
   Future<bool> go(String page) async {
     final i = navItems.indexWhere((n) => n.label == page);
@@ -73,7 +75,11 @@ class ShotApi {
     void findTap(Element e) {
       if (cb != null) return;
       final w = e.widget;
-      if (w is InkWell && w.onTap != null) {
+      if (w is FButton && w.onPress != null) {
+        cb = w.onPress;
+      } else if (w is FTappable && w.onPress != null) {
+        cb = w.onPress;
+      } else if (w is InkWell && w.onTap != null) {
         cb = w.onTap;
       } else if (w is ButtonStyleButton && w.onPressed != null) {
         cb = w.onPressed;
@@ -142,7 +148,10 @@ Future<HttpServer?> startShotServer(ProviderContainer container, {int port = 877
   final api = ShotApi(container);
   // Windows 常把一段端口保留给 WSL/Hyper-V（报 errno 10013），绑不上就换下一个，最后让系统随便给一个
   HttpServer? server;
-  for (final p in [port, if (port != 0) ...[18770, 28770, 38770, 0]]) {
+  for (final p in [
+    port,
+    if (port != 0) ...[18770, 28770, 38770, 0],
+  ]) {
     try {
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, p);
       break;
@@ -197,7 +206,10 @@ Future<HttpServer?> startShotServer(ProviderContainer container, {int port = 877
           res.add(png);
           await res.close();
         default:
-          await json({'error': '不认识', 'paths': ['/pages', '/keys', '/go?page=', '/tap?key=', '/back', '/shot?page=&name=&scale=']}, 404);
+          await json({
+            'error': '不认识',
+            'paths': ['/pages', '/keys', '/go?page=', '/tap?key=', '/back', '/shot?page=&name=&scale='],
+          }, 404);
       }
     } catch (e) {
       await json({'ok': false, 'error': '$e'}, 500);
