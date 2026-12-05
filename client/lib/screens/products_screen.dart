@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../widgets/field.dart';
 import '../widgets/dialog.dart';
 import '../widgets/chip.dart';
+import 'product_detail.dart';
 
 const _muted = Color(0xFF71717A);
 const _line = Color(0xFFE4E4E7);
@@ -53,7 +54,8 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   int? catFilter; // null = 全部
   bool todoOnly = false;
   String q = '';
-  Map<String, dynamic>? editing;
+  Map<String, dynamic>? editing; // 选中的货品
+  bool editMode = false; // false = 看详情，true = 正在改
   bool creating = false;
   int gen = 0; // 换一个货品编辑时换 key
   String? error;
@@ -95,10 +97,14 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     child: AppChip(key: key, label: label, on: on, onTap: onTap),
   );
 
-  void _onSaved(Map<String, dynamic> p) {
+  String? savedNote; // 刚保存完回到详情时，顶栏显示一句
+
+  void _onSaved(Map<String, dynamic> p, String note) {
     ref.invalidate(catalogProvider);
     setState(() {
+      savedNote = note;
       creating = false;
+      editMode = false;
       editing = p;
     });
     _load();
@@ -108,10 +114,30 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   Widget build(BuildContext context) {
     final list = rows;
     final todo = all.where(needsWork).length;
-    final Widget right = (creating || editing != null)
+    final Widget right = (!creating && editing != null && !editMode)
+        ? ProductDetail(
+            key: ValueKey('detail$gen'),
+            product: editing!,
+            categories: cats,
+            note: savedNote,
+            onEdit: () => setState(() {
+              savedNote = null;
+              editMode = true;
+              gen++;
+            }),
+          )
+        : (creating || editing != null)
         ? ProductEditor(
             key: ValueKey(gen),
             product: creating ? null : editing,
+            onCancel: () => setState(() {
+              if (creating) {
+                creating = false;
+              } else {
+                editMode = false;
+              }
+              gen++;
+            }),
             categories: cats,
             onCategoryAdded: (c) {
               ref.invalidate(catalogProvider);
@@ -120,7 +146,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             onSaved: _onSaved,
           )
         : const Center(
-            child: Text('点左边的货品来改，或者「新增货品」', style: TextStyle(color: C.text3)),
+            child: Text('点左边的货品看详情，或者「新增货品」', style: TextStyle(color: C.text3)),
           );
     return Row(
       children: [
@@ -210,8 +236,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     return InkWell(
       key: Key('product.$id'),
       onTap: () => setState(() {
+        savedNote = null;
         editing = p;
         creating = false;
+        editMode = false;
         gen++;
       }),
       child: Container(
@@ -288,11 +316,12 @@ class _SpecForm {
 }
 
 class ProductEditor extends ConsumerStatefulWidget {
-  const ProductEditor({super.key, required this.product, required this.categories, required this.onCategoryAdded, required this.onSaved});
+  const ProductEditor({super.key, required this.product, required this.categories, required this.onCategoryAdded, required this.onSaved, this.onCancel});
   final Map<String, dynamic>? product;
   final List<Category> categories;
   final void Function(Category) onCategoryAdded;
-  final void Function(Map<String, dynamic>) onSaved;
+  final void Function(Map<String, dynamic> fresh, String note) onSaved;
+  final VoidCallback? onCancel;
 
   @override
   ConsumerState<ProductEditor> createState() => _ProductEditorState();
@@ -405,8 +434,7 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
         p = fresh;
         specs = _specsOf(fresh);
       });
-      _say(note);
-      widget.onSaved(fresh);
+      widget.onSaved(fresh, note);
     } on ApiError catch (e) {
       _say(e.message, warn: true);
     } finally {
@@ -649,7 +677,9 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
       children: [
         Container(
           key: const Key('product.editor'),
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+          // 详情和编辑的顶栏一样高，切换时不跳
+          height: 64,
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           decoration: const BoxDecoration(
             color: C.surface,
             border: Border(bottom: BorderSide(color: _line)),
@@ -671,6 +701,10 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
               const Text('在卖', style: TextStyle(color: _muted)),
               FSwitch(key: const Key('edit.active'), value: active, onChange: (v) => setState(() => active = v)),
               const SizedBox(width: 12),
+              if (widget.onCancel != null) ...[
+                FButton(variant: .outline, mainAxisSize: .min, key: const Key('edit.cancel'), onPress: busy ? null : widget.onCancel, child: const Text('取消')),
+                const SizedBox(width: 8),
+              ],
               FButton(mainAxisSize: .min, key: const Key('edit.save'), onPress: busy ? null : _save, child: const Text('保存')),
             ],
           ),
