@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_client.dart';
@@ -46,18 +47,17 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
                 const SizedBox(height: 12),
                 Expanded(
                   child: catalog.when(
-                    data: (cat) => ProductGrid(
-                      products: _filter(cat.products),
-                      hints: c.hint,
-                      onTap: (p, anchor) => _addProduct(p, anchor),
-                    ),
+                    data: (cat) => ProductGrid(products: _filter(cat.products), hints: c.hint, onTap: (p, anchor) => _addProduct(p, anchor)),
                     loading: () => const Center(child: CircularProgressIndicator()),
                     error: (e, _) => Center(
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(e is ApiError ? e.message : '货品没拿到：$e', style: const TextStyle(color: C.warn)),
-                        const SizedBox(height: 12),
-                        OutlinedButton(onPressed: () => ref.invalidate(catalogProvider), child: const Text('重试')),
-                      ]),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(e is ApiError ? e.message : '货品没拿到：$e', style: const TextStyle(color: C.warn)),
+                          const SizedBox(height: 12),
+                          FButton(variant: .outline, mainAxisSize: .min, onPress: () => ref.invalidate(catalogProvider), child: const Text('重试')),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -67,7 +67,10 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
         ),
         Container(
           width: 470,
-          decoration: const BoxDecoration(color: C.surface, border: Border(left: BorderSide(color: Color(0xFFE1E6E3)))),
+          decoration: const BoxDecoration(
+            color: C.surface,
+            border: Border(left: BorderSide(color: Color(0xFFE4E4E7))),
+          ),
           child: FadeSwitch(
             duration: Motion.pop,
             child: c.editing != null ? const LineEditor(key: ValueKey('editor')) : CartPanel(key: const ValueKey('cart'), onSettle: () => _settle(context)),
@@ -91,11 +94,17 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
     final specs = p.activeSpecs;
     Spec? s = specs.first;
     if (specs.length > 1) {
-      s = await showSpecPicker(context, p, c.hint.lastSpecs[p.id], anchor: anchor, price: (sp) {
-        final unit = sp.hasSmall ? sp.defaultSell : 'big';
-        final h = c.hint.priceFor(sp, unit);
-        return h == null ? null : ('${money(h.price)}/${sp.unitName(unit)}', sourceLabel[h.source] ?? '');
-      });
+      s = await showSpecPicker(
+        context,
+        p,
+        c.hint.lastSpecs[p.id],
+        anchor: anchor,
+        price: (sp) {
+          final unit = sp.hasSmall ? sp.defaultSell : 'big';
+          final h = c.hint.priceFor(sp, unit);
+          return h == null ? null : ('${money(h.price)}/${sp.unitName(unit)}', sourceLabel[h.source] ?? '');
+        },
+      );
       if (s == null) return;
     }
     c.addSpec(p, s);
@@ -146,25 +155,24 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
           height: 52,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? const Color(0xFFEAF5EF) : C.surface,
+            color: active ? const Color(0xFFF4F4F5) : C.surface,
             border: Border(left: BorderSide(color: active ? C.accent : Colors.transparent, width: 4)),
           ),
-          child: Text(label,
-              style: TextStyle(fontSize: 14, color: active ? C.accent : const Color(0xFF3C4A43), fontWeight: active ? FontWeight.w600 : FontWeight.w400)),
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 14, color: active ? C.accent : const Color(0xFF3F3F46), fontWeight: active ? FontWeight.w600 : FontWeight.w400),
+          ),
         ),
       );
     }
 
     return Container(
       width: 104,
-      decoration: const BoxDecoration(color: C.surface, border: Border(right: BorderSide(color: Color(0xFFE1E6E3)))),
-      child: ListView(
-        padding: const EdgeInsets.only(top: 64),
-        children: [
-          item('全部', null, const Key('cat.all')),
-          for (final c in cats) item(c.name, c.id, Key('cat.${c.id}')),
-        ],
+      decoration: const BoxDecoration(
+        color: C.surface,
+        border: Border(right: BorderSide(color: Color(0xFFE4E4E7))),
       ),
+      child: ListView(padding: const EdgeInsets.only(top: 64), children: [item('全部', null, const Key('cat.all')), for (final c in cats) item(c.name, c.id, Key('cat.${c.id}'))]),
     );
   }
 
@@ -176,10 +184,16 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
         onChanged: (v) => setState(() => _query = v),
         decoration: InputDecoration(
           hintText: '搜货品（拼音首字母也行）',
-          prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF5B6B63)),
+          prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF71717A)),
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFD5DDD8))),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFD5DDD8))),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: Color(0xFFD4D4D8)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: Color(0xFFD4D4D8)),
+          ),
         ),
       ),
     );

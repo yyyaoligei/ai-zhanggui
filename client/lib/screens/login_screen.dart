@@ -1,3 +1,4 @@
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,7 +71,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('AI掌柜', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, color: C.nav)),
+              const Text(
+                'AI掌柜',
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, color: C.nav),
+              ),
               const SizedBox(height: 4),
               const Text('员工登录', style: TextStyle(fontSize: 14, color: C.text2)),
               const SizedBox(height: 24),
@@ -103,11 +107,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         child: Text(_error!, style: const TextStyle(color: C.warn, fontSize: 14)),
                       ),
               ),
-              FilledButton(
-                key: const Key('login.submit'),
-                onPressed: _busy ? null : _submit,
-                child: Text(_busy ? '正在登录…' : '登录'),
-              ),
+              FButton(mainAxisSize: .min, key: const Key('login.submit'), onPress: _busy ? null : _submit, child: Text(_busy ? '正在登录…' : '登录')),
             ],
           ),
         ),
@@ -116,7 +116,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Widget _label(String t) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Text(t, style: const TextStyle(fontSize: 14, color: C.text2)),
-      );
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(t, style: const TextStyle(fontSize: 14, color: C.text2)),
+  );
 }

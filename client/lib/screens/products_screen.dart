@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
@@ -10,8 +11,8 @@ import '../state/pricing.dart';
 import '../state/session.dart';
 import '../theme.dart';
 
-const _muted = Color(0xFF5B6B63);
-const _line = Color(0xFFE1E6E3);
+const _muted = Color(0xFF71717A);
+const _line = Color(0xFFE4E4E7);
 final _numFmt = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
 
 /// 「64」「64.5」元 → 分；空 → null。
@@ -83,27 +84,29 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       if (todoOnly && !needsWork(p)) return false;
       if (key.isNotEmpty && !(p['name'] as String).toUpperCase().contains(key) && !(p['pinyin'] as String? ?? '').contains(key)) return false;
       return true;
-    }).toList()
-      ..sort((a, b) => (a['active'] == b['active']) ? 0 : (a['active'] == true ? -1 : 1));
+    }).toList()..sort((a, b) => (a['active'] == b['active']) ? 0 : (a['active'] == true ? -1 : 1));
   }
 
   Widget _chip(String label, bool on, VoidCallback onTap, Key key) => Padding(
-        padding: const EdgeInsets.only(right: 6, bottom: 6),
-        child: InkWell(
-          key: key,
-          onTap: onTap,
+    padding: const EdgeInsets.only(right: 6, bottom: 6),
+    child: InkWell(
+      key: key,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: BoxDecoration(
+          color: on ? C.accentSoft : null,
           borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(
-              color: on ? C.accentSoft : null,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: on ? C.accent : const Color(0xFFD5DDD8)),
-            ),
-            child: Text(label, style: TextStyle(fontSize: 13, color: on ? C.accent : C.text2, fontWeight: on ? FontWeight.w600 : FontWeight.w400)),
-          ),
+          border: Border.all(color: on ? C.accent : const Color(0xFFD4D4D8)),
         ),
-      );
+        child: Text(
+          label,
+          style: TextStyle(fontSize: 13, color: on ? C.accent : C.text2, fontWeight: on ? FontWeight.w600 : FontWeight.w400),
+        ),
+      ),
+    ),
+  );
 
   void _onSaved(Map<String, dynamic> p) {
     ref.invalidate(catalogProvider);
@@ -129,78 +132,97 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             },
             onSaved: _onSaved,
           )
-        : const Center(child: Text('点左边的货品来改，或者「新增货品」', style: TextStyle(color: C.text3)));
-    return Row(children: [
-      Material(
-        color: C.surface,
-        child: Container(
-          width: 340,
-          decoration: const BoxDecoration(border: Border(right: BorderSide(color: _line))),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Row(children: [
-                const Text('货品', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-                const Spacer(),
-                FilledButton.icon(
-                  key: const Key('products.add'),
-                  onPressed: () => setState(() {
-                    creating = true;
-                    editing = null;
-                    gen++;
-                  }),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('新增货品'),
+        : const Center(
+            child: Text('点左边的货品来改，或者「新增货品」', style: TextStyle(color: C.text3)),
+          );
+    return Row(
+      children: [
+        Material(
+          color: C.surface,
+          child: Container(
+            width: 340,
+            decoration: const BoxDecoration(
+              border: Border(right: BorderSide(color: _line)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Row(
+                    children: [
+                      const Text('货品', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+                      const Spacer(),
+                      FButton(
+                        mainAxisSize: .min,
+                        key: const Key('products.add'),
+                        onPress: () => setState(() {
+                          creating = true;
+                          editing = null;
+                          gen++;
+                        }),
+                        prefix: const Icon(Icons.add, size: 18),
+                        child: const Text('新增货品'),
+                      ),
+                    ],
+                  ),
                 ),
-              ]),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TextField(
+                    key: const Key('products.search'),
+                    onChanged: (v) => setState(() => q = v),
+                    decoration: const InputDecoration(hintText: '品名或拼音首字母', prefixIcon: Icon(Icons.search, size: 18)),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 10, 0),
+                  child: Wrap(
+                    children: [
+                      _chip('全部', catFilter == null, () => setState(() => catFilter = null), const Key('cat.all')),
+                      for (final c in cats) _chip(c.name, catFilter == c.id, () => setState(() => catFilter = c.id), Key('cat.${c.id}')),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                  child: Row(
+                    children: [
+                      Text('${list.length} 个货品　$todo 个待补', style: const TextStyle(fontSize: 13, color: _muted)),
+                      const Spacer(),
+                      _chip('只看待补', todoOnly, () => setState(() => todoOnly = !todoOnly), const Key('products.todo')),
+                    ],
+                  ),
+                ),
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(error!, style: const TextStyle(color: C.warn)),
+                  ),
+                const Divider(height: 1),
+                Expanded(
+                  child: ListView.builder(itemCount: list.length, itemBuilder: (_, i) => _row(list[i])),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextField(
-                key: const Key('products.search'),
-                onChanged: (v) => setState(() => q = v),
-                decoration: const InputDecoration(hintText: '品名或拼音首字母', prefixIcon: Icon(Icons.search, size: 18)),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 10, 0),
-              child: Wrap(children: [
-                _chip('全部', catFilter == null, () => setState(() => catFilter = null), const Key('cat.all')),
-                for (final c in cats) _chip(c.name, catFilter == c.id, () => setState(() => catFilter = c.id), Key('cat.${c.id}')),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: Row(children: [
-                Text('${list.length} 个货品　$todo 个待补', style: const TextStyle(fontSize: 13, color: _muted)),
-                const Spacer(),
-                _chip('只看待补', todoOnly, () => setState(() => todoOnly = !todoOnly), const Key('products.todo')),
-              ]),
-            ),
-            if (error != null) Padding(padding: const EdgeInsets.all(16), child: Text(error!, style: const TextStyle(color: C.warn))),
-            const Divider(height: 1),
-            Expanded(
-              child: ListView.builder(
-                itemCount: list.length,
-                itemBuilder: (_, i) => _row(list[i]),
-              ),
-            ),
-          ]),
+          ),
         ),
-      ),
-      Expanded(child: right),
-    ]);
+        Expanded(child: right),
+      ],
+    );
   }
 
   Widget _row(Map<String, dynamic> p) {
     final id = p['id'] as int;
     final on = !creating && editing?['id'] == id;
     final specs = (p['specs'] as List).cast<Map<String, dynamic>>().where((s) => s['active'] == true).toList();
-    final sub = specs.map((s) {
-      final n = (s['name'] as String? ?? '').isEmpty ? '' : '${s['name']} ';
-      final small = s['small_unit'] as String? ?? '';
-      return small.isEmpty ? '$n${s['big_unit']}' : '${n}1${s['big_unit']}=${_num(s['per_big'])}$small';
-    }).join('　');
+    final sub = specs
+        .map((s) {
+          final n = (s['name'] as String? ?? '').isEmpty ? '' : '${s['name']} ';
+          final small = s['small_unit'] as String? ?? '';
+          return small.isEmpty ? '$n${s['big_unit']}' : '${n}1${s['big_unit']}=${_num(s['per_big'])}$small';
+        })
+        .join('　');
     final active = p['active'] == true;
     return InkWell(
       key: Key('product.$id'),
@@ -212,25 +234,35 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: on ? const Color(0xFFEAF5EF) : null,
-          border: const Border(bottom: BorderSide(color: Color(0xFFEEF1EF))),
+          color: on ? const Color(0xFFF4F4F5) : null,
+          border: const Border(bottom: BorderSide(color: Color(0xFFF4F4F5))),
         ),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p['name'] as String, style: TextStyle(fontSize: 15, color: active ? C.text : C.text3)),
-              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: _muted)),
-            ]),
-          ),
-          if (!active) const Text('已下架', style: TextStyle(fontSize: 12, color: C.text3)),
-          if (needsWork(p))
-            Container(
-              key: Key('product.todo.$id'),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              decoration: BoxDecoration(color: C.warnSoft, borderRadius: BorderRadius.circular(4)),
-              child: const Text('待补', style: TextStyle(fontSize: 12, color: C.warn)),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p['name'] as String, style: TextStyle(fontSize: 15, color: active ? C.text : C.text3)),
+                  Text(
+                    sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: _muted),
+                  ),
+                ],
+              ),
             ),
-        ]),
+            if (!active) const Text('已下架', style: TextStyle(fontSize: 12, color: C.text3)),
+            if (needsWork(p))
+              Container(
+                key: Key('product.todo.$id'),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(color: C.warnSoft, borderRadius: BorderRadius.circular(4)),
+                child: const Text('待补', style: TextStyle(fontSize: 12, color: C.warn)),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -247,18 +279,18 @@ class _Formula {
 
 class _SpecForm {
   _SpecForm(Map<String, dynamic>? s)
-      : orig = s,
-        name = TextEditingController(text: s?['name'] as String? ?? ''),
-        big = TextEditingController(text: s?['big_unit'] as String? ?? ''),
-        small = TextEditingController(text: s?['small_unit'] as String? ?? ''),
-        per = TextEditingController(text: s == null ? '' : _num(s['per_big'])),
-        jin = TextEditingController(text: _num(s?['small_jin'])),
-        cost = TextEditingController(text: s?['cost_big'] == null ? '' : yuan(s!['cost_big'] as int)),
-        stock = TextEditingController(),
-        defaultSell = s?['default_sell'] as String? ?? 'big',
-        active = s?['active'] as bool? ?? true,
-        bigF = _Formula(s?['big_mode'] as String? ?? 'none', _num(s?['big_value']), s?['big_round'] as String? ?? 'up'),
-        smallF = _Formula(s?['small_mode'] as String? ?? 'none', _num(s?['small_value']), s?['small_round'] as String? ?? 'up');
+    : orig = s,
+      name = TextEditingController(text: s?['name'] as String? ?? ''),
+      big = TextEditingController(text: s?['big_unit'] as String? ?? ''),
+      small = TextEditingController(text: s?['small_unit'] as String? ?? ''),
+      per = TextEditingController(text: s == null ? '' : _num(s['per_big'])),
+      jin = TextEditingController(text: _num(s?['small_jin'])),
+      cost = TextEditingController(text: s?['cost_big'] == null ? '' : yuan(s!['cost_big'] as int)),
+      stock = TextEditingController(),
+      defaultSell = s?['default_sell'] as String? ?? 'big',
+      active = s?['active'] as bool? ?? true,
+      bigF = _Formula(s?['big_mode'] as String? ?? 'none', _num(s?['big_value']), s?['big_round'] as String? ?? 'up'),
+      smallF = _Formula(s?['small_mode'] as String? ?? 'none', _num(s?['small_value']), s?['small_round'] as String? ?? 'up');
 
   final Map<String, dynamic>? orig;
   final TextEditingController name, big, small, per, jin, cost, stock;
@@ -299,13 +331,12 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
   bool msgWarn = false;
   bool busy = false;
 
-  static List<_SpecForm> _specsOf(Map<String, dynamic>? p) =>
-      p == null ? [_SpecForm(null)] : [for (final s in (p['specs'] as List).cast<Map<String, dynamic>>()) _SpecForm(s)];
+  static List<_SpecForm> _specsOf(Map<String, dynamic>? p) => p == null ? [_SpecForm(null)] : [for (final s in (p['specs'] as List).cast<Map<String, dynamic>>()) _SpecForm(s)];
 
   void _say(String m, {bool warn = false}) => setState(() {
-        msg = m;
-        msgWarn = warn;
-      });
+    msg = m;
+    msgWarn = warn;
+  });
 
   String? _problem() {
     if (name.text.trim().isEmpty) return '品名要填';
@@ -327,36 +358,36 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
   }
 
   Map<String, dynamic> _body() => {
-        'name': name.text.trim(),
-        'pinyin': p == null ? null : p!['pinyin'],
-        'category_id': categoryId,
-        'graded': p?['graded'] ?? false,
-        'allow_oversell': p?['allow_oversell'] ?? true,
-        'active': active,
-        'specs': [
-          for (var i = 0; i < specs.length; i++)
-            {
-              'id': specs[i].id,
-              'name': specs[i].name.text.trim(),
-              'big_unit': specs[i].big.text.trim(),
-              'small_unit': specs[i].small.text.trim(),
-              'per_big': specs[i].hasSmall ? specs[i].per.text.trim() : '1',
-              'small_jin': specs[i].hasSmall && specs[i].jin.text.trim().isNotEmpty ? specs[i].jin.text.trim() : null,
-              'default_sell': specs[i].hasSmall ? specs[i].defaultSell : 'big',
-              // 原有规格的成本走「改成本」，先看价格变化
-              'cost_big': specs[i].id == null ? _fen(specs[i].cost.text) : specs[i].origCost,
-              'big_mode': specs[i].bigF.mode,
-              'big_value': specs[i].bigF.mode == 'none' ? null : specs[i].bigF.value.text.trim(),
-              'big_round': specs[i].bigF.round,
-              'small_mode': specs[i].hasSmall ? specs[i].smallF.mode : 'none',
-              'small_value': specs[i].hasSmall && specs[i].smallF.mode != 'none' ? specs[i].smallF.value.text.trim() : null,
-              'small_round': specs[i].smallF.round,
-              'sort': i,
-              'active': specs[i].active,
-              if (specs[i].id == null && specs[i].stock.text.trim().isNotEmpty) 'opening_stock': specs[i].stock.text.trim(),
-            },
-        ],
-      };
+    'name': name.text.trim(),
+    'pinyin': p == null ? null : p!['pinyin'],
+    'category_id': categoryId,
+    'graded': p?['graded'] ?? false,
+    'allow_oversell': p?['allow_oversell'] ?? true,
+    'active': active,
+    'specs': [
+      for (var i = 0; i < specs.length; i++)
+        {
+          'id': specs[i].id,
+          'name': specs[i].name.text.trim(),
+          'big_unit': specs[i].big.text.trim(),
+          'small_unit': specs[i].small.text.trim(),
+          'per_big': specs[i].hasSmall ? specs[i].per.text.trim() : '1',
+          'small_jin': specs[i].hasSmall && specs[i].jin.text.trim().isNotEmpty ? specs[i].jin.text.trim() : null,
+          'default_sell': specs[i].hasSmall ? specs[i].defaultSell : 'big',
+          // 原有规格的成本走「改成本」，先看价格变化
+          'cost_big': specs[i].id == null ? _fen(specs[i].cost.text) : specs[i].origCost,
+          'big_mode': specs[i].bigF.mode,
+          'big_value': specs[i].bigF.mode == 'none' ? null : specs[i].bigF.value.text.trim(),
+          'big_round': specs[i].bigF.round,
+          'small_mode': specs[i].hasSmall ? specs[i].smallF.mode : 'none',
+          'small_value': specs[i].hasSmall && specs[i].smallF.mode != 'none' ? specs[i].smallF.value.text.trim() : null,
+          'small_round': specs[i].smallF.round,
+          'sort': i,
+          'active': specs[i].active,
+          if (specs[i].id == null && specs[i].stock.text.trim().isNotEmpty) 'opening_stock': specs[i].stock.text.trim(),
+        },
+    ],
+  };
 
   Future<void> _save() async {
     final problem = _problem();
@@ -414,24 +445,33 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
         title: const Text('改成本，这些价格会跟着变'),
         content: SizedBox(
           width: 480,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (final (label, c) in rows)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(children: [
-                  Expanded(child: Text(label)),
-                  SizedBox(width: 110, child: Text(c['where'] as String)),
-                  SizedBox(width: 40, child: Text(c['unit_name'] as String, style: const TextStyle(color: _muted))),
-                  SizedBox(width: 120, child: Text('${m(c['before'])} → ${m(c['after'])}', textAlign: TextAlign.right)),
-                ]),
-              ),
-            const SizedBox(height: 8),
-            const Text('以前开的单子不变。', style: TextStyle(fontSize: 12, color: _muted)),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (label, c) in rows)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(label)),
+                      SizedBox(width: 110, child: Text(c['where'] as String)),
+                      SizedBox(
+                        width: 40,
+                        child: Text(c['unit_name'] as String, style: const TextStyle(color: _muted)),
+                      ),
+                      SizedBox(width: 120, child: Text('${m(c['before'])} → ${m(c['after'])}', textAlign: TextAlign.right)),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 8),
+              const Text('以前开的单子不变。', style: TextStyle(fontSize: 12, color: _muted)),
+            ],
+          ),
         ),
         actions: [
-          OutlinedButton(key: const Key('cost.cancel'), onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(key: const Key('cost.ok'), onPressed: () => Navigator.pop(ctx, true), child: const Text('确定改')),
+          FButton(variant: .outline, mainAxisSize: .min, key: const Key('cost.cancel'), onPress: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          FButton(mainAxisSize: .min, key: const Key('cost.ok'), onPress: () => Navigator.pop(ctx, true), child: const Text('确定改')),
         ],
       ),
     );
@@ -444,10 +484,15 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('新分类'),
-        content: TextField(key: const Key('newcat.name'), controller: c, autofocus: true, decoration: const InputDecoration(labelText: '分类名称')),
+        content: TextField(
+          key: const Key('newcat.name'),
+          controller: c,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: '分类名称'),
+        ),
         actions: [
-          OutlinedButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-          FilledButton(key: const Key('newcat.ok'), onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('加上')),
+          FButton(variant: .outline, mainAxisSize: .min, onPress: () => Navigator.pop(ctx), child: const Text('取消')),
+          FButton(mainAxisSize: .min, key: const Key('newcat.ok'), onPress: () => Navigator.pop(ctx, c.text.trim()), child: const Text('加上')),
         ],
       ),
     );
@@ -463,23 +508,29 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
   }
 
   Widget _chip(String label, bool on, VoidCallback? onTap, Key key) => Padding(
-        padding: const EdgeInsets.only(right: 6),
-        child: InkWell(
-          key: key,
-          onTap: onTap,
+    padding: const EdgeInsets.only(right: 6),
+    child: InkWell(
+      key: key,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: on ? C.accentSoft : C.surface,
           borderRadius: BorderRadius.circular(8),
-          child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: on ? C.accentSoft : C.surface,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: on ? C.accent : const Color(0xFFD5DDD8)),
-            ),
-            child: Center(widthFactor: 1, child: Text(label, style: TextStyle(color: on ? C.accent : C.text, fontWeight: on ? FontWeight.w600 : FontWeight.w400))),
+          border: Border.all(color: on ? C.accent : const Color(0xFFD4D4D8)),
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            label,
+            style: TextStyle(color: on ? C.accent : C.text, fontWeight: on ? FontWeight.w600 : FontWeight.w400),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _field(String label, TextEditingController c, Key key, {bool number = false, String? hint, double? width}) {
     final f = TextField(
@@ -510,22 +561,31 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
     void set(String m) => setState(() => f.mode = m);
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: Row(children: [
-        SizedBox(width: 72, child: Text('$uName价', style: const TextStyle(color: _muted))),
-        _chip('不设', f.mode == 'none', () => set('none'), Key('spec.${k}Mode.$i.none')),
-        _chip('成本×', f.mode == 'mul', () => set('mul'), Key('spec.${k}Mode.$i.mul')),
-        _chip('成本+', f.mode == 'add', () => set('add'), Key('spec.${k}Mode.$i.add')),
-        _chip('固定', f.mode == 'fixed', () => set('fixed'), Key('spec.${k}Mode.$i.fixed')),
-        const SizedBox(width: 6),
-        if (f.mode != 'none') ...[
-          _field(f.mode == 'mul' ? '倍数' : '元', f.value, Key('spec.${k}Value.$i'), number: true, width: 88),
-          const SizedBox(width: 10),
-          _chip('向上凑整', f.round == 'up', () => setState(() => f.round = 'up'), Key('spec.${k}Round.$i.up')),
-          _chip('向下', f.round == 'down', () => setState(() => f.round = 'down'), Key('spec.${k}Round.$i.down')),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 72,
+            child: Text('$uName价', style: const TextStyle(color: _muted)),
+          ),
+          _chip('不设', f.mode == 'none', () => set('none'), Key('spec.${k}Mode.$i.none')),
+          _chip('成本×', f.mode == 'mul', () => set('mul'), Key('spec.${k}Mode.$i.mul')),
+          _chip('成本+', f.mode == 'add', () => set('add'), Key('spec.${k}Mode.$i.add')),
+          _chip('固定', f.mode == 'fixed', () => set('fixed'), Key('spec.${k}Mode.$i.fixed')),
+          const SizedBox(width: 6),
+          if (f.mode != 'none') ...[
+            _field(f.mode == 'mul' ? '倍数' : '元', f.value, Key('spec.${k}Value.$i'), number: true, width: 88),
+            const SizedBox(width: 10),
+            _chip('向上凑整', f.round == 'up', () => setState(() => f.round = 'up'), Key('spec.${k}Round.$i.up')),
+            _chip('向下', f.round == 'down', () => setState(() => f.round = 'down'), Key('spec.${k}Round.$i.down')),
+          ],
+          const SizedBox(width: 8),
+          Text(
+            result,
+            key: Key('spec.${k}Price.$i'),
+            style: TextStyle(color: price != null ? C.accent : C.text3, fontWeight: price != null ? FontWeight.w600 : FontWeight.w400),
+          ),
         ],
-        const SizedBox(width: 8),
-        Text(result, key: Key('spec.${k}Price.$i'), style: TextStyle(color: price != null ? C.accent : C.text3, fontWeight: price != null ? FontWeight.w600 : FontWeight.w400)),
-      ]),
+      ),
     );
   }
 
@@ -537,117 +597,160 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: _line)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Text('规格 ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(width: 16),
-            _field('规格名（大包、小包……只有一种就空着）', s.name, Key('spec.name.$i'), width: 300),
-            const Spacer(),
-            if (!s.active) const Padding(padding: EdgeInsets.only(right: 8), child: Text('已停用', style: TextStyle(color: C.warn))),
-            TextButton(
-              key: Key('spec.remove.$i'),
-              onPressed: () => setState(() {
-                if (isNew) {
-                  specs.removeAt(i);
-                } else {
-                  s.active = !s.active;
-                }
-              }),
-              child: Text(isNew ? '删掉' : (s.active ? '停用' : '恢复'), style: const TextStyle(color: C.warn)),
+        decoration: BoxDecoration(
+          color: C.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Text('规格 ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(width: 16),
+                _field('规格名（大包、小包……只有一种就空着）', s.name, Key('spec.name.$i'), width: 300),
+                const Spacer(),
+                if (!s.active)
+                  const Padding(
+                    padding: EdgeInsets.only(right: 8),
+                    child: Text('已停用', style: TextStyle(color: C.warn)),
+                  ),
+                FButton(
+                  variant: .ghost,
+                  mainAxisSize: .min,
+                  key: Key('spec.remove.$i'),
+                  onPress: () => setState(() {
+                    if (isNew) {
+                      specs.removeAt(i);
+                    } else {
+                      s.active = !s.active;
+                    }
+                  }),
+                  child: Text(isNew ? '删掉' : (s.active ? '停用' : '恢复'), style: const TextStyle(color: C.warn)),
+                ),
+              ],
             ),
-          ]),
-          const SizedBox(height: 10),
-          Row(children: [
-            _field('大单位', s.big, Key('spec.big.$i'), hint: '件', width: 96),
-            const SizedBox(width: 10),
-            _field('小单位', s.small, Key('spec.small.$i'), hint: '没有就空着', width: 110),
-            if (s.hasSmall) ...[
-              const SizedBox(width: 10),
-              _field('1${s.bigName}=几${s.smallName}', s.per, Key('spec.per.$i'), number: true, width: 120),
-              const SizedBox(width: 10),
-              _field('1${s.smallName}=几斤', s.jin, Key('spec.jin.$i'), number: true, hint: '看斤数用', width: 120),
-            ],
-            const SizedBox(width: 10),
-            _field('${s.bigName}成本（元）', s.cost, Key('spec.cost.$i'), number: true, width: 120),
-            if (isNew) ...[
-              const SizedBox(width: 10),
-              _field('现有库存（${s.hasSmall ? s.smallName : s.bigName}）', s.stock, Key('spec.stock.$i'), number: true, width: 130),
-            ],
-          ]),
-          if (s.hasSmall)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Row(children: [
-                const SizedBox(width: 72, child: Text('开单默认', style: TextStyle(color: _muted))),
-                _chip('按${s.bigName}', s.defaultSell == 'big', () => setState(() => s.defaultSell = 'big'), Key('spec.def.big.$i')),
-                _chip('按${s.smallName}', s.defaultSell == 'small', () => setState(() => s.defaultSell = 'small'), Key('spec.def.small.$i')),
-                if (s.hasSmall && _fen(s.cost.text) != null && Qty.parse(s.per.text.isEmpty ? '0' : s.per.text) > 0)
-                  Text('　${s.smallName}成本 ¥${fmtNum((_fen(s.cost.text)! * 1000 / Qty.parse(s.per.text)) / 100)}', style: const TextStyle(fontSize: 12, color: _muted)),
-              ]),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _field('大单位', s.big, Key('spec.big.$i'), hint: '件', width: 96),
+                const SizedBox(width: 10),
+                _field('小单位', s.small, Key('spec.small.$i'), hint: '没有就空着', width: 110),
+                if (s.hasSmall) ...[
+                  const SizedBox(width: 10),
+                  _field('1${s.bigName}=几${s.smallName}', s.per, Key('spec.per.$i'), number: true, width: 120),
+                  const SizedBox(width: 10),
+                  _field('1${s.smallName}=几斤', s.jin, Key('spec.jin.$i'), number: true, hint: '看斤数用', width: 120),
+                ],
+                const SizedBox(width: 10),
+                _field('${s.bigName}成本（元）', s.cost, Key('spec.cost.$i'), number: true, width: 120),
+                if (isNew) ...[const SizedBox(width: 10), _field('现有库存（${s.hasSmall ? s.smallName : s.bigName}）', s.stock, Key('spec.stock.$i'), number: true, width: 130)],
+              ],
             ),
-          _formulaRow(i, s, 'big'),
-          if (s.hasSmall) _formulaRow(i, s, 'small'),
-        ]),
+            if (s.hasSmall)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(
+                  children: [
+                    const SizedBox(
+                      width: 72,
+                      child: Text('开单默认', style: TextStyle(color: _muted)),
+                    ),
+                    _chip('按${s.bigName}', s.defaultSell == 'big', () => setState(() => s.defaultSell = 'big'), Key('spec.def.big.$i')),
+                    _chip('按${s.smallName}', s.defaultSell == 'small', () => setState(() => s.defaultSell = 'small'), Key('spec.def.small.$i')),
+                    if (s.hasSmall && _fen(s.cost.text) != null && Qty.parse(s.per.text.isEmpty ? '0' : s.per.text) > 0)
+                      Text('　${s.smallName}成本 ¥${fmtNum((_fen(s.cost.text)! * 1000 / Qty.parse(s.per.text)) / 100)}', style: const TextStyle(fontSize: 12, color: _muted)),
+                  ],
+                ),
+              ),
+            _formulaRow(i, s, 'big'),
+            if (s.hasSmall) _formulaRow(i, s, 'small'),
+          ],
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Container(
-        key: const Key('product.editor'),
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
-        decoration: const BoxDecoration(color: C.surface, border: Border(bottom: BorderSide(color: _line))),
-        child: Row(children: [
-          Text(p == null ? '新增货品' : '改货品', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-          const SizedBox(width: 16),
-          // 提示文字占满中间，保存按钮固定在最右边，不会跟着字数左右挪
-          Expanded(
-            child: Text(msg ?? '', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(color: msgWarn ? C.warn : C.accent)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          key: const Key('product.editor'),
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+          decoration: const BoxDecoration(
+            color: C.surface,
+            border: Border(bottom: BorderSide(color: _line)),
           ),
-          const Text('在卖', style: TextStyle(color: _muted)),
-          Switch(key: const Key('edit.active'), value: active, onChanged: (v) => setState(() => active = v)),
-          const SizedBox(width: 12),
-          FilledButton(key: const Key('edit.save'), onPressed: busy ? null : _save, child: const Text('保存')),
-        ]),
-      ),
-      Expanded(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [_field('品名', name, const Key('edit.name'), width: 300)]),
-            const SizedBox(height: 14),
-            Row(children: [
-              const SizedBox(width: 72, child: Text('分类', style: TextStyle(color: _muted))),
+          child: Row(
+            children: [
+              Text(p == null ? '新增货品' : '改货品', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+              const SizedBox(width: 16),
+              // 提示文字占满中间，保存按钮固定在最右边，不会跟着字数左右挪
               Expanded(
-                child: Wrap(runSpacing: 6, children: [
-                  _chip('不分类', categoryId == null, () => setState(() => categoryId = null), const Key('edit.cat.none')),
-                  for (final c in widget.categories) _chip(c.name, categoryId == c.id, () => setState(() => categoryId = c.id), Key('edit.cat.${c.id}')),
-                  _chip('＋ 新分类', false, _newCategory, const Key('edit.cat.new')),
-                ]),
+                child: Text(
+                  msg ?? '',
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: msgWarn ? C.warn : C.accent),
+                ),
               ),
-            ]),
-            const SizedBox(height: 18),
-            for (var i = 0; i < specs.length; i++) _specCard(i),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                key: const Key('spec.add'),
-                onPressed: () => setState(() => specs.add(_SpecForm(null))),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('加规格'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              '成本是一个大单位的进价；小单位成本自动按换算除。定价公式算出来的是默认价，凑整到元；买家有报价单或上次价时，开单先用那些。',
-              style: TextStyle(fontSize: 12, color: _muted),
-            ),
-          ]),
+              const Text('在卖', style: TextStyle(color: _muted)),
+              Switch(key: const Key('edit.active'), value: active, onChanged: (v) => setState(() => active = v)),
+              const SizedBox(width: 12),
+              FButton(mainAxisSize: .min, key: const Key('edit.save'), onPress: busy ? null : _save, child: const Text('保存')),
+            ],
+          ),
         ),
-      ),
-    ]);
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [_field('品名', name, const Key('edit.name'), width: 300)]),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    const SizedBox(
+                      width: 72,
+                      child: Text('分类', style: TextStyle(color: _muted)),
+                    ),
+                    Expanded(
+                      child: Wrap(
+                        runSpacing: 6,
+                        children: [
+                          _chip('不分类', categoryId == null, () => setState(() => categoryId = null), const Key('edit.cat.none')),
+                          for (final c in widget.categories) _chip(c.name, categoryId == c.id, () => setState(() => categoryId = c.id), Key('edit.cat.${c.id}')),
+                          _chip('＋ 新分类', false, _newCategory, const Key('edit.cat.new')),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                for (var i = 0; i < specs.length; i++) _specCard(i),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FButton(
+                    variant: .outline,
+                    mainAxisSize: .min,
+                    key: const Key('spec.add'),
+                    onPress: () => setState(() => specs.add(_SpecForm(null))),
+                    prefix: const Icon(Icons.add, size: 18),
+                    child: const Text('加规格'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text('成本是一个大单位的进价；小单位成本自动按换算除。定价公式算出来的是默认价，凑整到元；买家有报价单或上次价时，开单先用那些。', style: TextStyle(fontSize: 12, color: _muted)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models.dart';
@@ -11,30 +12,38 @@ import '../../theme.dart';
 Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId, {Rect? anchor, (String, String)? Function(Spec)? price}) {
   final specs = [...p.activeSpecs]..sort((a, b) => (a.id == lastSpecId ? 0 : 1).compareTo(b.id == lastSpecId ? 0 : 1));
   Widget panel(BuildContext ctx, double width) => Material(
-        key: const Key('specPicker'),
-        color: C.surface,
-        elevation: 8,
-        shadowColor: const Color(0x33000000),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFD5DDD8))),
-        child: SizedBox(
-          width: width,
-          child: Padding(
-            // 外边距 6 + 按钮里 6 = 12，和货品卡片里文字的位置对齐
-            padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
+    key: const Key('specPicker'),
+    color: C.surface,
+    elevation: 8,
+    shadowColor: const Color(0x33000000),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: const BorderSide(color: Color(0xFFD4D4D8)),
+    ),
+    child: SizedBox(
+      width: width,
+      child: Padding(
+        // 外边距 6 + 按钮里 6 = 12，和货品卡片里文字的位置对齐
+        padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
                 const SizedBox(width: 6),
-                Expanded(child: Text('${p.name} · 选规格', style: const TextStyle(fontSize: 14, color: Color(0xFF5B6B63)))),
+                Expanded(
+                  child: Text('${p.name} · 选规格', style: const TextStyle(fontSize: 14, color: Color(0xFF71717A))),
+                ),
                 IconButton(onPressed: () => Navigator.pop(ctx), visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18)),
-              ]),
-              for (final s in specs) ...[
-                _SpecButton(spec: s, isLast: s.id == lastSpecId, price: price?.call(s), onTap: () => Navigator.pop(ctx, s)),
-                if (s != specs.last) const SizedBox(height: 6),
               ],
-            ]),
-          ),
+            ),
+            for (final s in specs) ...[_SpecButton(spec: s, isLast: s.id == lastSpecId, price: price?.call(s), onTap: () => Navigator.pop(ctx, s)), if (s != specs.last) const SizedBox(height: 6)],
+          ],
         ),
-      );
+      ),
+    ),
+  );
   final screen0 = MediaQuery.of(context).size;
   final below0 = anchor == null || anchor.bottom + 6 + 56.0 + specs.length * 72 <= screen0.height - 8;
   return showGeneralDialog<Spec>(
@@ -50,14 +59,9 @@ Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId, {
       final screen = MediaQuery.of(ctx).size;
       final estH = 56.0 + specs.length * 72;
       final below = anchor.bottom + 6 + estH <= screen.height - 8;
-      return Stack(children: [
-        Positioned(
-          left: anchor.left,
-          top: below ? anchor.bottom + 6 : null,
-          bottom: below ? null : screen.height - anchor.top + 6,
-          child: panel(ctx, anchor.width),
-        ),
-      ]);
+      return Stack(
+        children: [Positioned(left: anchor.left, top: below ? anchor.bottom + 6 : null, bottom: below ? null : screen.height - anchor.top + 6, child: panel(ctx, anchor.width))],
+      );
     },
   );
 }
@@ -72,10 +76,10 @@ class _SpecButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isLast ? const Color(0xFFEAF5EF) : C.surface,
+      color: isLast ? const Color(0xFFF4F4F5) : C.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: isLast ? C.accent : const Color(0xFFD5DDD8), width: isLast ? 2 : 1),
+        side: BorderSide(color: isLast ? C.accent : const Color(0xFFD4D4D8), width: isLast ? 2 : 1),
       ),
       child: InkWell(
         key: Key('spec.${spec.id}'),
@@ -86,23 +90,51 @@ class _SpecButton extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
             // 名字一行、换算一行，都不在半中间折行
-            child: Row(children: [
-              Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(spec.name.isEmpty ? spec.bigUnit : spec.name,
-                      maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                  if (spec.conversion().isNotEmpty)
-                    Text(spec.conversion(),
-                        maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Color(0xFF3C4A43))),
-                ]),
-              ),
-              Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(price?.$1 ?? '没定价', maxLines: 1, softWrap: false,
-                    style: TextStyle(fontSize: price == null ? 13 : 16, fontWeight: price == null ? FontWeight.w400 : FontWeight.w600, color: price == null ? C.text3 : C.text)),
-                Text([if (isLast) '上次买的', if (price != null && price!.$2.isNotEmpty) price!.$2].join(' · '),
-                    maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12, color: isLast ? C.accent : const Color(0xFF5B6B63))),
-              ]),
-            ]),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        spec.name.isEmpty ? spec.bigUnit : spec.name,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                      ),
+                      if (spec.conversion().isNotEmpty)
+                        Text(
+                          spec.conversion(),
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13, color: Color(0xFF3F3F46)),
+                        ),
+                    ],
+                  ),
+                ),
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      price?.$1 ?? '没定价',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(fontSize: price == null ? 13 : 16, fontWeight: price == null ? FontWeight.w400 : FontWeight.w600, color: price == null ? C.text3 : C.text),
+                    ),
+                    Text(
+                      [if (isLast) '上次买的', if (price != null && price!.$2.isNotEmpty) price!.$2].join(' · '),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(fontSize: 12, color: isLast ? C.accent : const Color(0xFF71717A)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -116,8 +148,7 @@ class BuyerChoice {
   final Buyer? buyer; // null = 临时客户
 }
 
-Future<BuyerChoice?> showBuyerPicker(BuildContext context) =>
-    showDialog<BuyerChoice>(context: context, builder: (_) => const _BuyerPicker());
+Future<BuyerChoice?> showBuyerPicker(BuildContext context) => showDialog<BuyerChoice>(context: context, builder: (_) => const _BuyerPicker());
 
 class _BuyerPicker extends ConsumerStatefulWidget {
   const _BuyerPicker();
@@ -161,10 +192,14 @@ class _BuyerPickerState extends ConsumerState<_BuyerPicker> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(children: [
-                const Expanded(child: Text('选买家', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
-                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close, size: 18)),
-              ]),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text('选买家', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                  ),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close, size: 18)),
+                ],
+              ),
               const SizedBox(height: 8),
               TextField(
                 key: const Key('buyer.search'),
@@ -173,14 +208,13 @@ class _BuyerPickerState extends ConsumerState<_BuyerPicker> {
                 decoration: const InputDecoration(hintText: '名字或拼音首字母', prefixIcon: Icon(Icons.search, size: 18)),
               ),
               const SizedBox(height: 8),
-              ListTile(
-                key: const Key('buyer.pick.walkin'),
-                title: const Text('临时客户'),
-                subtitle: const Text('散客，默认现结'),
-                onTap: () => Navigator.pop(context, BuyerChoice(null)),
-              ),
+              ListTile(key: const Key('buyer.pick.walkin'), title: const Text('临时客户'), subtitle: const Text('散客，默认现结'), onTap: () => Navigator.pop(context, BuyerChoice(null))),
               const Divider(height: 1),
-              if (_error != null) Padding(padding: const EdgeInsets.all(8), child: Text(_error!, style: const TextStyle(color: C.warn))),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(_error!, style: const TextStyle(color: C.warn)),
+                ),
               Expanded(
                 child: ListView.builder(
                   itemCount: _rows.length,
@@ -189,10 +223,7 @@ class _BuyerPickerState extends ConsumerState<_BuyerPicker> {
                     return ListTile(
                       key: Key('buyer.pick.${b.id}'),
                       title: Text(b.name),
-                      subtitle: Text([
-                        if (b.activePoints.isNotEmpty) '${b.activePoints.length} 个收货点',
-                        b.isCash ? '现结' : '赊欠',
-                      ].join(' · ')),
+                      subtitle: Text([if (b.activePoints.isNotEmpty) '${b.activePoints.length} 个收货点', b.isCash ? '现结' : '赊欠'].join(' · ')),
                       trailing: b.debt > 0 ? Text('欠 ${money(b.debt)}', style: const TextStyle(color: C.warn)) : null,
                       onTap: () => Navigator.pop(context, BuyerChoice(b)),
                     );
@@ -218,14 +249,20 @@ Future<int?> showPointPicker(BuildContext context, List<DeliveryPoint> points, {
           SimpleDialogOption(
             key: Key('point.pick.${p.id}'),
             onPressed: () => Navigator.pop(ctx, p.id),
-            child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(p.name, style: const TextStyle(fontSize: 16))),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(p.name, style: const TextStyle(fontSize: 16)),
+            ),
           ),
         if (allowNone)
-        SimpleDialogOption(
-          key: const Key('point.pick.none'),
-          onPressed: () => Navigator.pop(ctx, 0),
-          child: const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('不分收货点', style: TextStyle(fontSize: 16, color: C.text2))),
-        ),
+          SimpleDialogOption(
+            key: const Key('point.pick.none'),
+            onPressed: () => Navigator.pop(ctx, 0),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text('不分收货点', style: TextStyle(fontSize: 16, color: C.text2)),
+            ),
+          ),
       ],
     ),
   );
@@ -242,8 +279,8 @@ Future<String?> showNoteInput(BuildContext context) {
       title: const Text('手写备注'),
       content: TextField(key: const Key('note.input'), controller: ctrl, autofocus: true, onSubmitted: (v) => Navigator.pop(ctx, v.trim())),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-        FilledButton(key: const Key('note.save'), onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('加上')),
+        FButton(variant: .ghost, mainAxisSize: .min, onPress: () => Navigator.pop(ctx), child: const Text('取消')),
+        FButton(mainAxisSize: .min, key: const Key('note.save'), onPress: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('加上')),
       ],
     ),
   );

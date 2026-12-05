@@ -12,7 +12,9 @@ class ProductGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (products.isEmpty) {
-      return const Center(child: Text('没有这样的货品', style: TextStyle(color: C.text3)));
+      return const Center(
+        child: Text('没有这样的货品', style: TextStyle(color: C.text3)),
+      );
     }
     return GridView.builder(
       padding: const EdgeInsets.only(bottom: 16),
@@ -56,10 +58,13 @@ class _ProductCard extends StatelessWidget {
       line3 = h == null ? '没定价，开单时手填' : '${sourceLabel[h.source]} ${money(h.price)}/${s.unitName(unit)}';
       line3Accent = h?.source == 'last' || h?.source == 'pricelist';
     }
-    const muted = Color(0xFF5B6B63);
+    const muted = Color(0xFF71717A);
     return Material(
       color: C.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xFFE1E6E3))),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: const BorderSide(color: Color(0xFFE4E4E7)),
+      ),
       child: InkWell(
         key: Key('product.${product.id}'),
         borderRadius: BorderRadius.circular(10),
@@ -73,23 +78,51 @@ class _ProductCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(children: [
-                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 170), child: Text(product.name, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                  decoration: BoxDecoration(color: const Color(0xFFEEF1EF), borderRadius: BorderRadius.circular(4)),
-                  child: Text(tag, style: const TextStyle(fontSize: 12, color: Color(0xFF3C4A43))),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(corner,
-                      maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 12, color: cornerAccent ? C.accent : muted)),
-                ),
-              ]),
-              Text(line2, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: muted)),
-              Text(line3, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: line3Accent ? C.accent : muted)),
+              Row(
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 170),
+                    child: Text(
+                      product.name,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                    decoration: BoxDecoration(color: const Color(0xFFF4F4F5), borderRadius: BorderRadius.circular(4)),
+                    child: Text(tag, style: const TextStyle(fontSize: 12, color: Color(0xFF3F3F46))),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      corner,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontSize: 12, color: cornerAccent ? C.accent : muted),
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                line2,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, color: muted),
+              ),
+              Text(
+                line3,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: line3Accent ? C.accent : muted),
+              ),
             ],
           ),
         ),

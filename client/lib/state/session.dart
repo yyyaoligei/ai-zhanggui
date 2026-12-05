@@ -28,12 +28,7 @@ class SessionController extends Notifier<Session> {
     if (token == null) return Session(server: server);
     return Session(
       server: server,
-      me: Me(
-        staffId: p.getInt('staff_id') ?? 0,
-        name: p.getString('staff_name') ?? '',
-        role: p.getString('staff_role') ?? 'cashier',
-        token: token,
-      ),
+      me: Me(staffId: p.getInt('staff_id') ?? 0, name: p.getString('staff_name') ?? '', role: p.getString('staff_role') ?? 'cashier', token: token),
     );
   }
 

@@ -20,8 +20,12 @@ Future<void> loadFonts() async {
     await loader.load();
   }
 
-  const noto = '/usr/share/fonts/opentype/noto';
-  await load('Noto Sans SC', ['$noto/NotoSansCJK-Regular.ttc', '$noto/NotoSansCJK-Bold.ttc']);
+  // 程序里打包的思源黑体
+  await load('Source Han Sans SC', [for (final w in ['Regular', 'Medium', 'Bold']) 'assets/fonts/SourceHanSansSC-$w.otf']);
+  // forui 的图标（lucide）
+  final home = Platform.environment['PUB_CACHE'] ?? '${Platform.environment['HOME']}/.pub-cache';
+  final lucide = Directory('$home/hosted/pub.dev').listSync().whereType<Directory>().where((d) => d.path.contains('forui_lucide-')).map((d) => '${d.path}/assets/lucide.ttf');
+  await load('packages/forui_lucide/ForuiLucideIcons', lucide.toList());
   final mi = File('/opt/flutter-sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
   await load('MaterialIcons', [mi.path]);
 }

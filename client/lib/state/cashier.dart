@@ -46,9 +46,14 @@ class Cashier extends Notifier<int> {
   CartLine? get editing => keypad == null || draft.selected == null ? null : draft.lines[draft.selected!];
 
   void _bump() {
-    ref.read(prefsProvider).setString(
+    ref
+        .read(prefsProvider)
+        .setString(
           'drafts',
-          jsonEncode({'current': current, 'drafts': [for (final d in drafts) d.toJson()]}),
+          jsonEncode({
+            'current': current,
+            'drafts': [for (final d in drafts) d.toJson()],
+          }),
         );
     state++;
   }
@@ -78,7 +83,10 @@ class Cashier extends Notifier<int> {
 
   /// 改单：把服务器上的订单放进一个新标签页。catalog 里找不到的规格（停用了）不能改。
   void openForEdit(Map<String, dynamic> order, List<Product> catalog) {
-    final specs = {for (final p in catalog) for (final s in p.specs) s.id: (p, s)};
+    final specs = {
+      for (final p in catalog)
+        for (final s in p.specs) s.id: (p, s),
+    };
     final d = Draft(buyerId: order['buyer_id'] as int, buyerName: order['buyer_name'] as String, editingOrderId: order['id'] as int, ticketNo: order['ticket_no'] as int)
       ..origPaid = order['paid'] as int
       ..origUnpaid = order['unpaid'] as int
@@ -89,16 +97,18 @@ class Cashier extends Notifier<int> {
     for (final l in lines) {
       final ps = specs[l['spec_id']];
       if (ps == null) throw ApiError('${l['product_name']} 这个货品已经停用，不能改单');
-      d.lines.add(CartLine(
-        product: ps.$1,
-        spec: ps.$2,
-        unit: l['sell_unit'] as String,
-        qty: Qty.parse(l['qty'].toString()),
-        price: l['unit_price'] as int,
-        source: 'manual',
-        note: (l['note'] as String?) ?? '',
-        pointId: l['point_id'] as int?,
-      ));
+      d.lines.add(
+        CartLine(
+          product: ps.$1,
+          spec: ps.$2,
+          unit: l['sell_unit'] as String,
+          qty: Qty.parse(l['qty'].toString()),
+          price: l['unit_price'] as int,
+          source: 'manual',
+          note: (l['note'] as String?) ?? '',
+          pointId: l['point_id'] as int?,
+        ),
+      );
     }
     d.activePoint = d.lines.isEmpty ? null : d.lines.first.pointId;
     keypad = null;
@@ -333,9 +343,7 @@ class Cashier extends Notifier<int> {
       'print_labels': {'by_item': byItem, 'by_point': byPoint},
     };
     final api = ref.read(apiProvider);
-    final order = (d.editingOrderId == null
-        ? await api.post('/orders', body)
-        : await api.put('/orders/${d.editingOrderId}', body..remove('offline_id'))) as Map<String, dynamic>;
+    final order = (d.editingOrderId == null ? await api.post('/orders', body) : await api.put('/orders/${d.editingOrderId}', body..remove('offline_id'))) as Map<String, dynamic>;
     final buyerId = d.buyerId;
     finishCurrent();
     if (buyerId != null) _loadBuyer(buyerId);

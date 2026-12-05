@@ -73,16 +73,7 @@ class Keypad {
 }
 
 class CartLine {
-  CartLine({
-    required this.product,
-    required this.spec,
-    required this.unit,
-    this.qty = 0,
-    this.price,
-    this.source = 'none',
-    this.note = '',
-    this.pointId,
-  });
+  CartLine({required this.product, required this.spec, required this.unit, this.qty = 0, this.price, this.source = 'none', this.note = '', this.pointId});
 
   factory CartLine.fromJson(Map<String, dynamic> j) {
     final p = Product.fromJson(j['product'] as Map<String, dynamic>);
@@ -98,10 +89,7 @@ class CartLine {
     );
   }
 
-  Map<String, dynamic> toJson() => {
-        'product': product.toJson(), 'spec_id': spec.id, 'unit': unit, 'qty': qty, 'price': price,
-        'source': source, 'note': note, 'point_id': pointId,
-      };
+  Map<String, dynamic> toJson() => {'product': product.toJson(), 'spec_id': spec.id, 'unit': unit, 'qty': qty, 'price': price, 'source': source, 'note': note, 'point_id': pointId};
 
   final Product product;
   final Spec spec;
@@ -124,9 +112,7 @@ class CartLine {
     final q = qty / 1000;
     final small = unit == 'big' ? q * spec.perBig : q;
     final big = unit == 'big' ? q : (spec.perBig == 0 ? 0 : q / spec.perBig);
-    final parts = unit == 'big'
-        ? ['${fmtNum(q)}${spec.bigUnit}', '${fmtNum(small)}${spec.smallUnit}']
-        : ['${fmtNum(q)}${spec.smallUnit}', '${fmtNum(big)}${spec.bigUnit}'];
+    final parts = unit == 'big' ? ['${fmtNum(q)}${spec.bigUnit}', '${fmtNum(small)}${spec.smallUnit}'] : ['${fmtNum(q)}${spec.smallUnit}', '${fmtNum(big)}${spec.bigUnit}'];
     if (spec.smallJin != null && spec.smallUnit != '斤') parts.add('${fmtNum(small * spec.smallJin!)}斤');
     return parts.join(' = ');
   }
@@ -144,12 +130,8 @@ class PointGroup {
 class Draft {
   Draft({this.buyerId, this.buyerName = '临时客户', this.editingOrderId, this.ticketNo});
 
-  factory Draft.fromJson(Map<String, dynamic> j) => Draft(
-        buyerId: j['buyer_id'] as int?,
-        buyerName: j['buyer_name'] as String? ?? '临时客户',
-        editingOrderId: j['editing_order_id'] as int?,
-        ticketNo: j['ticket_no'] as int?,
-      )
+  factory Draft.fromJson(Map<String, dynamic> j) =>
+      Draft(buyerId: j['buyer_id'] as int?, buyerName: j['buyer_name'] as String? ?? '临时客户', editingOrderId: j['editing_order_id'] as int?, ticketNo: j['ticket_no'] as int?)
         ..lines.addAll([for (final l in (j['lines'] as List)) CartLine.fromJson(l as Map<String, dynamic>)])
         ..activePoint = j['active_point'] as int?
         ..orderNote = j['order_note'] as String? ?? ''
@@ -160,11 +142,19 @@ class Draft {
         ..origSurcharge = j['orig_surcharge'] as int? ?? 0;
 
   Map<String, dynamic> toJson() => {
-        'buyer_id': buyerId, 'buyer_name': buyerName, 'editing_order_id': editingOrderId, 'ticket_no': ticketNo,
-        'lines': [for (final l in lines) l.toJson()], 'active_point': activePoint, 'order_note': orderNote,
-        'offline_id': offlineId,
-        'orig_paid': origPaid, 'orig_unpaid': origUnpaid, 'orig_discount': origDiscount, 'orig_surcharge': origSurcharge,
-      };
+    'buyer_id': buyerId,
+    'buyer_name': buyerName,
+    'editing_order_id': editingOrderId,
+    'ticket_no': ticketNo,
+    'lines': [for (final l in lines) l.toJson()],
+    'active_point': activePoint,
+    'order_note': orderNote,
+    'offline_id': offlineId,
+    'orig_paid': origPaid,
+    'orig_unpaid': origUnpaid,
+    'orig_discount': origDiscount,
+    'orig_surcharge': origSurcharge,
+  };
 
   int? buyerId;
   String buyerName;
@@ -244,21 +234,15 @@ class Draft {
       if (!idx.containsKey(p)) order.add(p);
       idx.putIfAbsent(p, () => []).add(i);
     }
-    return [
-      for (final p in order) PointGroup(p, idx[p]!, idx[p]!.fold(0, (a, i) => a + lines[i].amount)),
-    ];
+    return [for (final p in order) PointGroup(p, idx[p]!, idx[p]!.fold(0, (a, i) => a + lines[i].amount))];
   }
 
   List<String> problems() => [
-        if (lines.isEmpty) '还没加货',
-        for (final l in lines) ...[
-          if (l.qty <= 0) '${l.product.name} 还没填数量',
-          if (l.price == null) '${l.product.name} 还没填单价',
-        ],
-      ];
+    if (lines.isEmpty) '还没加货',
+    for (final l in lines) ...[if (l.qty <= 0) '${l.product.name} 还没填数量', if (l.price == null) '${l.product.name} 还没填单价'],
+  ];
 
   List<Map<String, dynamic>> toOrderLines() => [
-        for (final l in lines)
-          {'spec_id': l.spec.id, 'sell_unit': l.unit, 'qty': Qty.format(l.qty), 'unit_price': l.price, 'note': l.note, 'point_id': l.pointId},
-      ];
+    for (final l in lines) {'spec_id': l.spec.id, 'sell_unit': l.unit, 'qty': Qty.format(l.qty), 'unit_price': l.price, 'note': l.note, 'point_id': l.pointId},
+  ];
 }

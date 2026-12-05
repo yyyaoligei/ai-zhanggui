@@ -14,7 +14,10 @@ Widget fadeRise(Widget child, Animation<double> a) {
   final curved = CurvedAnimation(parent: a, curve: Motion.ease);
   return FadeTransition(
     opacity: curved,
-    child: SlideTransition(position: Tween(begin: const Offset(0, 0.012), end: Offset.zero).animate(curved), child: child),
+    child: SlideTransition(
+      position: Tween(begin: const Offset(0, 0.012), end: Offset.zero).animate(curved),
+      child: child,
+    ),
   );
 }
 
@@ -41,13 +44,13 @@ class PageFade extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-        duration: Motion.pop,
-        reverseDuration: Duration.zero,
-        switchInCurve: Motion.ease,
-        transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
-        layoutBuilder: (current, _) => current ?? const SizedBox.shrink(),
-        child: child,
-      );
+    duration: Motion.pop,
+    reverseDuration: Duration.zero,
+    switchInCurve: Motion.ease,
+    transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+    layoutBuilder: (current, _) => current ?? const SizedBox.shrink(),
+    child: child,
+  );
 }
 
 /// 内容换了就淡入淡出（旧的直接淡出，新的淡入上升），不叠成两层错位。
@@ -58,13 +61,13 @@ class FadeSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-        duration: duration,
-        switchInCurve: Motion.ease,
-        switchOutCurve: Motion.ease,
-        transitionBuilder: fadeRise,
-        layoutBuilder: (current, previous) => Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
-        child: child,
-      );
+    duration: duration,
+    switchInCurve: Motion.ease,
+    switchOutCurve: Motion.ease,
+    transitionBuilder: fadeRise,
+    layoutBuilder: (current, previous) => Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
+    child: child,
+  );
 }
 
 /// 按下时轻轻缩到 0.97，松手弹回。用在键盘按键这种要手感的地方。
@@ -85,11 +88,11 @@ class _PressScaleState extends State<PressScale> {
 
   @override
   Widget build(BuildContext context) => Listener(
-        onPointerDown: (_) => _set(true),
-        onPointerUp: (_) => _set(false),
-        onPointerCancel: (_) => _set(false),
-        child: AnimatedScale(scale: down ? 0.97 : 1, duration: Motion.press, curve: Motion.ease, child: widget.child),
-      );
+    onPointerDown: (_) => _set(true),
+    onPointerUp: (_) => _set(false),
+    onPointerCancel: (_) => _set(false),
+    child: AnimatedScale(scale: down ? 0.97 : 1, duration: Motion.press, curve: Motion.ease, child: widget.child),
+  );
 }
 
 /// 金额变化时数字滚过去（300ms）。
@@ -102,9 +105,9 @@ class MoneyTween extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(end: fen.toDouble()),
-        duration: Motion.enter,
-        curve: Motion.ease,
-        builder: (_, v, _) => Text(format(v.round()), key: textKey, style: style),
-      );
+    tween: Tween(end: fen.toDouble()),
+    duration: Motion.enter,
+    curve: Motion.ease,
+    builder: (_, v, _) => Text(format(v.round()), key: textKey, style: style),
+  );
 }

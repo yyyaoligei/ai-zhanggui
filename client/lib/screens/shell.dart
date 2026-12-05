@@ -1,3 +1,4 @@
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,14 +20,14 @@ class NavItem {
 }
 
 final navItems = <NavItem>[
-  NavItem('收银', Icons.point_of_sale_outlined, (_) => const CashierScreen()),
-  NavItem('识图', Icons.document_scanner_outlined, (_) => const PlaceholderScreen('识图开单', '第 4 步做')),
-  NavItem('订单', Icons.receipt_long_outlined, (_) => const OrdersScreen()),
-  NavItem('买家', Icons.people_outline, (_) => const BuyersScreen()),
-  NavItem('货品', Icons.inventory_2_outlined, (_) => const ProductsScreen()),
-  NavItem('入库', Icons.move_to_inbox_outlined, (_) => const PlaceholderScreen('采购入库', '第 4 步做')),
-  NavItem('统计', Icons.bar_chart_outlined, (_) => const PlaceholderScreen('统计', '第 4 步做')),
-  NavItem('我的', Icons.person_outline, (_) => const MeScreen()),
+  NavItem('收银', FLucideIcons.shoppingCart, (_) => const CashierScreen()),
+  NavItem('识图', FLucideIcons.scanText, (_) => const PlaceholderScreen('识图开单', '第 4 步做')),
+  NavItem('订单', FLucideIcons.receiptText, (_) => const OrdersScreen()),
+  NavItem('买家', FLucideIcons.users, (_) => const BuyersScreen()),
+  NavItem('货品', FLucideIcons.package, (_) => const ProductsScreen()),
+  NavItem('入库', FLucideIcons.packagePlus, (_) => const PlaceholderScreen('采购入库', '第 4 步做')),
+  NavItem('统计', FLucideIcons.chartColumn, (_) => const PlaceholderScreen('统计', '第 4 步做')),
+  NavItem('我的', FLucideIcons.user, (_) => const MeScreen()),
 ];
 
 final navIndexProvider = NotifierProvider<NavIndex, int>(NavIndex.new);
@@ -54,7 +55,7 @@ class Shell extends ConsumerWidget {
           Container(
             key: const Key('nav'),
             width: 76,
-            color: C.nav,
+            decoration: const BoxDecoration(color: Color(0xFFFAFAFA), border: Border(right: BorderSide(color: C.line))),
             child: LayoutBuilder(
               builder: (context, box) {
                 final last = navItems.length - 1;
@@ -71,7 +72,12 @@ class Shell extends ConsumerWidget {
                       width: 64,
                       height: 56,
                       child: DecoratedBox(
-                        decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(10)),
+                        decoration: BoxDecoration(
+                          color: C.surface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: C.line),
+                          boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 3, offset: Offset(0, 1))],
+                        ),
                       ),
                     ),
                     Padding(
@@ -83,7 +89,7 @@ class Shell extends ConsumerWidget {
                             child: Text(
                               'AI\n掌柜',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600, height: 1.2),
+                              style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w700, height: 1.2),
                             ),
                           ),
                           const SizedBox(height: gap),
@@ -93,7 +99,7 @@ class Shell extends ConsumerWidget {
                           const SizedBox(height: 4),
                           SizedBox(
                             height: 16,
-                            child: Text(me?.name ?? '', maxLines: 1, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12, height: 1.2)),
+                            child: Text(me?.name ?? '', maxLines: 1, style: const TextStyle(color: C.muted, fontSize: 12, height: 1.2)),
                           ),
                         ],
                       ),
@@ -134,8 +140,17 @@ class _NavButton extends StatelessWidget {
             child: SizedBox(
               width: 64,
               height: 56,
-              child: Center(
-                child: Text(item.label, style: TextStyle(color: active ? Colors.white : const Color(0xFFC9D8D0), fontSize: 13, fontWeight: active ? FontWeight.w600 : FontWeight.w400)),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(item.icon, size: 18, color: active ? C.text : C.muted),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.label,
+                    maxLines: 1,
+                    style: TextStyle(color: active ? C.text : C.text2, fontSize: 12, fontWeight: active ? FontWeight.w600 : FontWeight.w400, height: 1.2),
+                  ),
+                ],
               ),
             ),
           ),

@@ -14,10 +14,9 @@ final catalogProvider = FutureProvider<Catalog>((ref) async {
   final api = ref.watch(apiProvider);
   final cats = await api.get('/categories') as List;
   final prods = await api.get('/products') as List;
-  return Catalog(
-    [for (final c in cats) Category.fromJson(c as Map<String, dynamic>)],
-    [for (final p in prods) Product.fromJson(p as Map<String, dynamic>)].where((p) => p.activeSpecs.isNotEmpty).toList(),
-  );
+  return Catalog([
+    for (final c in cats) Category.fromJson(c as Map<String, dynamic>),
+  ], [for (final p in prods) Product.fromJson(p as Map<String, dynamic>)].where((p) => p.activeSpecs.isNotEmpty).toList());
 });
 
 /// 店铺设置（店名、单品备注常用词……）
