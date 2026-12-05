@@ -403,8 +403,8 @@ class _LineRow extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(line.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                if (line.note.isNotEmpty) Text('备注：${line.note}', style: const TextStyle(fontSize: 12, color: _muted)),
+                Text(line.title, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                if (line.note.isNotEmpty) Text('备注：${line.note}', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: _muted)),
               ],
             ),
             Text(noQty ? '没填' : '${Qty.format(line.qty)} ${line.unitName}', style: TextStyle(color: noQty ? C.warn : null)),

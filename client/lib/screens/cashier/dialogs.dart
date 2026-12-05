@@ -45,7 +45,7 @@ Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId, {
           left: anchor.left,
           top: below ? anchor.bottom + 6 : null,
           bottom: below ? null : screen.height - anchor.top + 6,
-          child: panel(ctx, anchor.width),
+          child: panel(ctx, anchor.width < 300 ? 300 : anchor.width),
         ),
       ]);
     },
@@ -74,11 +74,18 @@ class _SpecButton extends StatelessWidget {
           height: 64,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
+            // 名字一行、换算一行，都不在半中间折行
             child: Row(children: [
-              Text(spec.name.isEmpty ? spec.bigUnit : spec.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-              const SizedBox(width: 12),
-              Expanded(child: Text(spec.conversion(), style: const TextStyle(fontSize: 14, color: Color(0xFF3C4A43)))),
-              if (isLast) const Text('上次买的', style: TextStyle(fontSize: 12, color: C.accent)),
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(spec.name.isEmpty ? spec.bigUnit : spec.name,
+                      maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                  if (spec.conversion().isNotEmpty)
+                    Text(spec.conversion(),
+                        maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Color(0xFF3C4A43))),
+                ]),
+              ),
+              if (isLast) const Padding(padding: EdgeInsets.only(left: 8), child: Text('上次买的', style: TextStyle(fontSize: 12, color: C.accent))),
             ]),
           ),
         ),
