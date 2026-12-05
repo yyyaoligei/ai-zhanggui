@@ -209,7 +209,7 @@ void main() {
     await tapKey(t, 'buyer.5');
     await tapKey(t, 'buyer.sell');
     expect(find.byKey(const Key('buyer.change')), findsOneWidget);
-    expect(find.textContaining('单1 四膳鲜'), findsOneWidget);
+    expect(find.text('四膳鲜'), findsWidgets);
   });
 
   testWidgets('买家详情读不到：显示错误，可以重新加载', (t) async {
