@@ -87,12 +87,11 @@ class _MeScreenState extends ConsumerState<MeScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            SwitchListTile(
+            FSwitch(
               key: const Key('printer.slips'),
-              contentPadding: EdgeInsets.zero,
               value: _slips,
-              onChanged: (v) => setState(() => _slips = v),
-              title: const Text('分收货点的单：每个收货点多打一张装货单（不写钱）'),
+              onChange: (v) => setState(() => _slips = v),
+              label: const Text('分收货点的单：每个收货点多打一张装货单（不写钱）'),
             ),
             const SizedBox(height: 8),
             Row(

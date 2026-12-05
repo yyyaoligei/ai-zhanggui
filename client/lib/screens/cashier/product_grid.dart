@@ -1,3 +1,4 @@
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models.dart';
@@ -91,11 +92,7 @@ class _ProductCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                    decoration: BoxDecoration(color: const Color(0xFFF4F4F5), borderRadius: BorderRadius.circular(4)),
-                    child: Text(tag, style: const TextStyle(fontSize: 12, color: Color(0xFF3F3F46))),
-                  ),
+                  FBadge(variant: .secondary, child: Text(tag, maxLines: 1)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
