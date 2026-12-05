@@ -56,12 +56,13 @@ void main() {
     expect(t.widget<Text>(find.byKey(const Key('cart.total'))).data, '¥850');
   });
 
-  testWidgets('多规格货品弹出选规格：只有名称和换算，不显示价格', (t) async {
+  testWidgets('多规格货品弹出选规格：名称、换算、默认价（按开单默认的单位）', (t) async {
     await pumpApp(t, saved: loggedIn, server: shopServer());
     await tapKey(t, 'product.1');
     expect(find.byKey(const Key('spec.11')), findsOneWidget);
     expect(find.text('1件=10包 · 1包=5斤'), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('specPicker')), matching: find.textContaining('¥')), findsNothing);
+    expect(find.descendant(of: find.byKey(const Key('specPicker')), matching: find.text('¥23/包')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('specPicker')), matching: find.text('¥110/件')), findsOneWidget);
     await tapKey(t, 'spec.11');
     // 大包默认按包卖
     expect(find.text('包'), findsWidgets);
@@ -78,7 +79,7 @@ void main() {
     expect(find.textContaining('¥350'), findsWidgets);
     expect(find.textContaining('菜小秘旧欠 ¥1,650'), findsOneWidget);
     await tapKey(t, 'product.1');
-    expect(find.text('上次买的'), findsOneWidget);
+    expect(find.textContaining('上次买的'), findsOneWidget);
     await tapKey(t, 'spec.12');
     await tapKey(t, 'editor.back');
     await tapKey(t, 'product.2');

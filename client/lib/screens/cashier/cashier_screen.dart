@@ -87,7 +87,11 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
     final specs = p.activeSpecs;
     Spec? s = specs.first;
     if (specs.length > 1) {
-      s = await showSpecPicker(context, p, c.hint.lastSpecs[p.id], anchor: anchor);
+      s = await showSpecPicker(context, p, c.hint.lastSpecs[p.id], anchor: anchor, price: (sp) {
+        final unit = sp.hasSmall ? sp.defaultSell : 'big';
+        final h = c.hint.priceFor(sp, unit);
+        return h == null ? null : ('${money(h.price)}/${sp.unitName(unit)}', sourceLabel[h.source] ?? '');
+      });
       if (s == null) return;
     }
     c.addSpec(p, s);
