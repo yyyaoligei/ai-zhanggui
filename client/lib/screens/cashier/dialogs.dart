@@ -7,7 +7,7 @@ import '../../theme.dart';
 
 /// 选规格：只显示名称和换算，不显示价格；默认（上次买的）排第一个并标出。
 /// 选规格：贴着点的那张货品卡片弹出来（下面放不下就往上），不挡住右边的购物车。
-Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId, {Rect? anchor}) {
+Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId, {Rect? anchor, (String, String)? Function(Spec)? price}) {
   final specs = [...p.activeSpecs]..sort((a, b) => (a.id == lastSpecId ? 0 : 1).compareTo(b.id == lastSpecId ? 0 : 1));
   Widget panel(BuildContext ctx, double width) => Material(
         key: const Key('specPicker'),
@@ -18,15 +18,17 @@ Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId, {
         child: SizedBox(
           width: width,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            // 外边距 6 + 按钮里 6 = 12，和货品卡片里文字的位置对齐
+            padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
+                const SizedBox(width: 6),
                 Expanded(child: Text('${p.name} · 选规格', style: const TextStyle(fontSize: 14, color: Color(0xFF5B6B63)))),
                 IconButton(onPressed: () => Navigator.pop(ctx), visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18)),
               ]),
               for (final s in specs) ...[
-                _SpecButton(spec: s, isLast: s.id == lastSpecId, onTap: () => Navigator.pop(ctx, s)),
-                const SizedBox(height: 8),
+                _SpecButton(spec: s, isLast: s.id == lastSpecId, price: price?.call(s), onTap: () => Navigator.pop(ctx, s)),
+                if (s != specs.last) const SizedBox(height: 6),
               ],
             ]),
           ),
@@ -45,7 +47,7 @@ Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId, {
           left: anchor.left,
           top: below ? anchor.bottom + 6 : null,
           bottom: below ? null : screen.height - anchor.top + 6,
-          child: panel(ctx, anchor.width < 300 ? 300 : anchor.width),
+          child: panel(ctx, anchor.width),
         ),
       ]);
     },
@@ -53,9 +55,10 @@ Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId, {
 }
 
 class _SpecButton extends StatelessWidget {
-  const _SpecButton({required this.spec, required this.isLast, required this.onTap});
+  const _SpecButton({required this.spec, required this.isLast, required this.onTap, this.price});
   final Spec spec;
   final bool isLast;
+  final (String, String)? price; // （¥23/包, 默认）
   final VoidCallback onTap;
 
   @override
@@ -73,7 +76,7 @@ class _SpecButton extends StatelessWidget {
         child: SizedBox(
           height: 64,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             // 名字一行、换算一行，都不在半中间折行
             child: Row(children: [
               Expanded(
@@ -85,7 +88,12 @@ class _SpecButton extends StatelessWidget {
                         maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Color(0xFF3C4A43))),
                 ]),
               ),
-              if (isLast) const Padding(padding: EdgeInsets.only(left: 8), child: Text('上次买的', style: TextStyle(fontSize: 12, color: C.accent))),
+              Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(price?.$1 ?? '没定价', maxLines: 1, softWrap: false,
+                    style: TextStyle(fontSize: price == null ? 13 : 16, fontWeight: price == null ? FontWeight.w400 : FontWeight.w600, color: price == null ? C.text3 : C.text)),
+                Text([if (isLast) '上次买的', if (price != null && price!.$2.isNotEmpty) price!.$2].join(' · '),
+                    maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12, color: isLast ? C.accent : const Color(0xFF5B6B63))),
+              ]),
             ]),
           ),
         ),
