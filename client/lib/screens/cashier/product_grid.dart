@@ -7,7 +7,7 @@ class ProductGrid extends StatelessWidget {
   const ProductGrid({super.key, required this.products, required this.hints, required this.onTap});
   final List<Product> products;
   final PriceHints hints;
-  final void Function(Product) onTap;
+  final void Function(Product, Rect? anchor) onTap; // anchor = 点的那张卡片在屏幕上的位置
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +18,7 @@ class ProductGrid extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 16),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 92),
       itemCount: products.length,
-      itemBuilder: (_, i) => _ProductCard(product: products[i], hints: hints, onTap: () => onTap(products[i])),
+      itemBuilder: (_, i) => _ProductCard(product: products[i], hints: hints, onTap: (r) => onTap(products[i], r)),
     );
   }
 }
@@ -27,7 +27,7 @@ class _ProductCard extends StatelessWidget {
   const _ProductCard({required this.product, required this.hints, required this.onTap});
   final Product product;
   final PriceHints hints;
-  final VoidCallback onTap;
+  final void Function(Rect?) onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +57,10 @@ class _ProductCard extends StatelessWidget {
       child: InkWell(
         key: Key('product.${product.id}'),
         borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
+        onTap: () {
+          final box = context.findRenderObject() as RenderBox?;
+          onTap(box == null ? null : box.localToGlobal(Offset.zero) & box.size);
+        },
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
