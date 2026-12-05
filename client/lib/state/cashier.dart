@@ -64,6 +64,17 @@ class Cashier extends Notifier<int> {
   }
 
   Draft get draft => drafts[current];
+
+  /// 标签页上显示的名字：只有一张同名的单就只写名字，同名有几张才编号（临时客户1、临时客户2）。
+  String tabName(int i) {
+    final base = drafts[i].tabLabel;
+    final same = [
+      for (var j = 0; j < drafts.length; j++)
+        if (drafts[j].tabLabel == base) j,
+    ];
+    return same.length > 1 ? '$base${same.indexOf(i) + 1}' : base;
+  }
+
   Buyer? get buyer => draft.buyerId == null ? null : buyers[draft.buyerId];
   PriceHints get hint => (draft.buyerId == null ? null : hints[draft.buyerId]) ?? PriceHints();
   CartLine? get editing => keypad == null || draft.selected == null ? null : draft.lines[draft.selected!];

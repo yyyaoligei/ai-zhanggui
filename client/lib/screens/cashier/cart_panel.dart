@@ -67,7 +67,8 @@ class CartPanel extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          '单${i + 1} ${c.drafts[i].tabLabel}',
+                          c.tabName(i),
+                          key: Key('tab.label.$i'),
                           style: TextStyle(fontWeight: i == c.current ? FontWeight.w600 : FontWeight.w400, color: i == c.current ? C.text : _muted),
                         ),
                         if (c.drafts.length > 1) ...[
@@ -100,7 +101,7 @@ class CartPanel extends ConsumerWidget {
       final yes = await showAppDialog<bool>(
         context: context,
         builder: (ctx) => AppDialog(
-          content: Text('单${i + 1} 里还有货，确定不要了？'),
+          content: Text('「${c.tabName(i)}」里还有货，确定不要了？'),
           actions: [
             FButton(variant: .ghost, mainAxisSize: .min, onPress: () => Navigator.pop(ctx, false), child: const Text('留着')),
             FButton(mainAxisSize: .min, key: const Key('tab.close.yes'), onPress: () => Navigator.pop(ctx, true), child: const Text('不要了')),
@@ -326,8 +327,7 @@ class CartPanel extends ConsumerWidget {
             children: [
               Expanded(child: _bigOutlined('存单', const Key('draft.save'), c.newTab)),
               const SizedBox(width: 12),
-              Expanded(child: _bigOutlined('打标签', const Key('labels'), null)),
-              const SizedBox(width: 12),
+              // 「打标签」等标签机（平板蓝牙）接上再放回来；现在结算框里可以勾要不要打
               Expanded(
                 flex: 2,
                 child: SizedBox(

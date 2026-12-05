@@ -36,6 +36,19 @@ void main() {
     expect(find.byKey(const Key('product.1')), findsNothing);
   });
 
+  testWidgets('单子标签：只有一张不带编号；同名的有几张才编号 临时客户1、临时客户2', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    expect(find.byKey(const Key('tab.label.0')), findsOneWidget);
+    String label(int i) => t.widget<Text>(find.byKey(Key('tab.label.$i'))).data!;
+    expect(label(0), '临时客户');
+    await tapKey(t, 'tab.new');
+    expect(label(0), '临时客户1');
+    expect(label(1), '临时客户2');
+    await pickBuyer(t, '5');
+    expect(label(0), '临时客户');
+    expect(label(1), '四膳鲜');
+  });
+
   testWidgets('分类筛选', (t) async {
     await pumpApp(t, saved: loggedIn, server: shopServer());
     await tapKey(t, 'cat.2');
