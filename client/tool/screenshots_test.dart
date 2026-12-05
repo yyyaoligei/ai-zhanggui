@@ -119,4 +119,25 @@ void main() {
     await tap(t, 'order.1');
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/08-订单.png'));
   });
+
+  testWidgets('买家', (t) async {
+    final s = shopServer();
+    s.on('GET /buyers/5/summary', (r) => (200, {
+          'buyer': sishanxian, 'debt': 278000, 'oldest_days': 15, 'caixm_old_debt': 165000,
+          'unpaid_orders': [
+            {'order_id': 97, 'ticket_no': 275597, 'order_date': '2026-11-20', 'receivable': 162400, 'unpaid': 128000, 'days': 15, 'goods': '鸡枞 3件、金针菇(大包) 8包'},
+            {'order_id': 105, 'ticket_no': 275605, 'order_date': '2026-11-26', 'receivable': 153000, 'unpaid': 150000, 'days': 9, 'goods': '干香菇 10斤、鸡枞 2件'},
+          ],
+        }));
+    s.on('GET /payments', (r) => (200, [
+          {'id': 9, 'buyer_id': 5, 'created_at': '2026-12-01T03:00:00Z', 'amount': 34400, 'discount': 0, 'note': '', 'revoked_at': null,
+           'allocations': [{'order_id': 97, 'amount': 34400}], 'to_balance': 0},
+        ]));
+    s.on('GET /pricelists', (r) => (200, <Object>[]));
+    await pumpApp(t, saved: loggedIn, server: s);
+    await tap(t, 'nav.买家');
+    await tap(t, 'buyer.5');
+    await tap(t, 'unpaid.97');
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/09-买家.png'));
+  });
 }

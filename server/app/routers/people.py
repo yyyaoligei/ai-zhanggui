@@ -128,6 +128,16 @@ def update_buyer(
     return b
 
 
+def _goods_text(o: Order) -> str:
+    parts = []
+    for ln in sorted(o.lines, key=lambda x: x.line_no):
+        spec = ln.spec
+        name = spec.product.name + (f"({spec.name})" if spec.name else "")
+        qty = format(ln.qty.normalize(), "f")
+        parts.append(f"{name} {qty}{ln.unit_name}")
+    return "、".join(parts)
+
+
 @router.get("/buyers/{buyer_id}/summary", response_model=BuyerSummary, tags=["买家"])
 def buyer_summary(buyer_id: int, db: Session = Depends(get_db), _: Staff = Depends(current_staff)):
     b = db.get(Buyer, buyer_id)
@@ -146,6 +156,7 @@ def buyer_summary(buyer_id: int, db: Session = Depends(get_db), _: Staff = Depen
             receivable=o.receivable,
             unpaid=o.unpaid,
             days=days_since(o.order_date),
+            goods=_goods_text(o),
         )
         for o in orders
     ]
