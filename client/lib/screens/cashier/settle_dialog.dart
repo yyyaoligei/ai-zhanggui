@@ -9,6 +9,7 @@ import '../../state/session.dart';
 import '../../state/settle.dart';
 import '../../theme.dart';
 import 'dialogs.dart';
+import '../../widgets/dialog.dart';
 
 const _bg = Color(0xFFF4F4F5);
 const _muted = Color(0xFF71717A);
@@ -18,7 +19,7 @@ const _keyColor = C.key;
 String _n(int fen) => money(fen).substring(fen < 0 ? 2 : 1);
 
 /// 结算框。下单成功返回服务器的订单，取消返回 null。
-Future<Map<String, dynamic>?> showSettle(BuildContext context) => showDialog<Map<String, dynamic>>(context: context, barrierDismissible: false, builder: (_) => const SettleDialog());
+Future<Map<String, dynamic>?> showSettle(BuildContext context) => showAppDialog<Map<String, dynamic>>(context: context, barrierDismissible: false, builder: (_) => const SettleDialog());
 
 class SettleDialog extends ConsumerStatefulWidget {
   const SettleDialog({super.key});
@@ -515,7 +516,7 @@ class _SettleDialogState extends ConsumerState<SettleDialog> {
 
 /// 下单成功的提示：票号；小票没打出来就显示原因，可以再打。
 Future<void> showDone(BuildContext context, Map<String, dynamic> order, {String? printError, Future<String?> Function()? onPrint}) {
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
     builder: (_) => _DoneDialog(order: order, printError: printError, onPrint: onPrint),
   );
@@ -537,7 +538,7 @@ class _DoneDialogState extends State<_DoneDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppDialog(
       title: const Text('下单成功'),
       content: Column(
         mainAxisSize: MainAxisSize.min,

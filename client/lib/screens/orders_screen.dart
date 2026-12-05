@@ -10,6 +10,8 @@ import '../state/catalog.dart';
 import '../state/session.dart';
 import '../theme.dart';
 import 'shell.dart';
+import '../widgets/field.dart';
+import '../widgets/dialog.dart';
 
 const _muted = Color(0xFF71717A);
 const _line = Color(0xFFE4E4E7);
@@ -147,16 +149,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                         ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: TextField(
-                          key: const Key('orders.search'),
-                          onChanged: (v) => setState(() => query = v),
-                          decoration: const InputDecoration(
-                            hintText: '买家或票号',
-                            prefixIcon: Icon(Icons.search, size: 18),
-                            prefixIconConstraints: BoxConstraints(minWidth: 40, minHeight: 38),
-                            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                          ),
-                        ),
+                        child: AppField(key: const Key('orders.search'), onChanged: (v) => setState(() => query = v), hint: '买家或票号', prefixIcon: FLucideIcons.search),
                       ),
                     ],
                   ),
@@ -301,9 +294,9 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
 
   Future<void> _void() async {
     final ctrl = TextEditingController();
-    final reason = await showDialog<String>(
+    final reason = await showAppDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         title: Text('作废 #${widget.order['ticket_no']}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -311,12 +304,7 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
           children: [
             const Text('作废后这张单不算钱也不算库存，记录还留着。', style: TextStyle(color: _muted)),
             const SizedBox(height: 12),
-            TextField(
-              key: const Key('void.reason'),
-              controller: ctrl,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: '为什么作废'),
-            ),
+            AppField(key: const Key('void.reason'), controller: ctrl, autofocus: true, label: '为什么作废'),
           ],
         ),
         actions: [
@@ -353,9 +341,9 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
     try {
       final rows = (await ref.read(apiProvider).get('/orders/ticket/${widget.order['ticket_no']}') as List).cast<Map<String, dynamic>>();
       if (!mounted) return;
-      await showDialog<void>(
+      await showAppDialog<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => AppDialog(
           title: Text('#${widget.order['ticket_no']} 改单记录'),
           content: SizedBox(
             width: 480,
@@ -363,9 +351,16 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (final o in rows)
-                  ListTile(
-                    title: Text('第 ${o['version']} 版　${money(o['receivable'] as int)}　${statusLabel[o['status']] ?? o['status']}'),
-                    subtitle: Text([for (final l in o['lines'] as List) '${l['product_name']} ${_qty(l['qty'])}${l['unit_name']}'].join('、')),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('第 ${o['version']} 版　${money(o['receivable'] as int)}　${statusLabel[o['status']] ?? o['status']}', style: const TextStyle(color: C.text, fontSize: 15)),
+                        const SizedBox(height: 2),
+                        Text([for (final l in o['lines'] as List) '${l['product_name']} ${_qty(l['qty'])}${l['unit_name']}'].join('、'), style: const TextStyle(color: C.muted, fontSize: 13)),
+                      ],
+                    ),
                   ),
               ],
             ),

@@ -9,6 +9,8 @@ import '../state/cashier.dart';
 import '../state/session.dart';
 import '../theme.dart';
 import 'shell.dart';
+import '../widgets/field.dart';
+import '../widgets/dialog.dart';
 
 const _muted = Color(0xFF71717A);
 const _line = Color(0xFFE4E4E7);
@@ -120,11 +122,7 @@ class _BuyersScreenState extends ConsumerState<BuyersScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TextField(
-                  key: const Key('buyers.search'),
-                  onChanged: _load,
-                  decoration: const InputDecoration(hintText: '名字或拼音首字母', prefixIcon: Icon(Icons.search, size: 18)),
-                ),
+                child: AppField(key: const Key('buyers.search'), onChanged: _load, hint: '名字或拼音首字母', prefixIcon: FLucideIcons.search),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -285,9 +283,9 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
   }
 
   Future<void> _revoke(Map<String, dynamic> p) async {
-    final yes = await showDialog<bool>(
+    final yes = await showAppDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         content: Text('撤销这笔 ${money(p['amount'] as int)} 的还款？冲掉的欠款会退回到原来的单上。'),
         actions: [
           FButton(variant: .ghost, mainAxisSize: .min, onPress: () => Navigator.pop(ctx, false), child: const Text('不撤销')),
@@ -543,22 +541,16 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
           const SizedBox(height: 8),
           Text(checked.isEmpty ? '没勾单子：从最早的单冲起' : '已勾 ${checked.length} 单 ${money(checkedSum)}', style: const TextStyle(color: _muted)),
           const SizedBox(height: 12),
-          TextField(
+          AppField(
             key: const Key('pay.amount'),
             controller: amount,
             inputFormatters: fmt,
             style: const TextStyle(fontSize: 22),
-            decoration: const InputDecoration(labelText: '这次还多少（元）'),
+            label: '这次还多少（元）',
             onChanged: (_) => setState(() => amountTyped = amount.text.isNotEmpty),
           ),
           const SizedBox(height: 12),
-          TextField(
-            key: const Key('pay.discount'),
-            controller: discount,
-            inputFormatters: fmt,
-            decoration: const InputDecoration(labelText: '还款优惠（偶尔用，元）'),
-            onChanged: (_) => setState(_autoAmount),
-          ),
+          AppField(key: const Key('pay.discount'), controller: discount, inputFormatters: fmt, label: '还款优惠（偶尔用，元）', onChanged: (_) => setState(_autoAmount)),
           const SizedBox(height: 12),
           Text(
             '还完还欠 ${money(after)}',
@@ -678,11 +670,7 @@ class _BuyerEditorState extends ConsumerState<BuyerEditor> {
 
   Widget _field(String label, TextEditingController c, Key key, {String? hint}) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(
-      key: key,
-      controller: c,
-      decoration: InputDecoration(labelText: label, hintText: hint),
-    ),
+    child: AppField(key: key, controller: c, label: label, hint: hint),
   );
 
   Widget _toggle(String label, bool on, VoidCallback onTap, Key key) => InkWell(
@@ -838,11 +826,7 @@ class _BuyerEditorState extends ConsumerState<BuyerEditor> {
           Row(
             children: [
               Expanded(
-                child: TextField(
-                  key: Key('point.name.$i'),
-                  controller: p.name,
-                  decoration: const InputDecoration(labelText: '收货点名称'),
-                ),
+                child: AppField(key: Key('point.name.$i'), controller: p.name, label: '收货点名称'),
               ),
               FButton(
                 variant: .ghost,
@@ -857,28 +841,16 @@ class _BuyerEditorState extends ConsumerState<BuyerEditor> {
           Row(
             children: [
               Expanded(
-                child: TextField(
-                  key: Key('point.plate.$i'),
-                  controller: p.plate,
-                  decoration: const InputDecoration(labelText: '车牌号'),
-                ),
+                child: AppField(key: Key('point.plate.$i'), controller: p.plate, label: '车牌号'),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: TextField(
-                  key: Key('point.phone.$i'),
-                  controller: p.phone,
-                  decoration: const InputDecoration(labelText: '手机'),
-                ),
+                child: AppField(key: Key('point.phone.$i'), controller: p.phone, label: '手机'),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          TextField(
-            key: Key('point.note.$i'),
-            controller: p.note,
-            decoration: const InputDecoration(labelText: '备注'),
-          ),
+          AppField(key: Key('point.note.$i'), controller: p.note, label: '备注'),
         ],
       ),
     );

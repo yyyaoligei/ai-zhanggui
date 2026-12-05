@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../printing/printer.dart';
 import '../state/session.dart';
 import '../theme.dart';
+import '../widgets/field.dart';
 
 class MeScreen extends ConsumerStatefulWidget {
   const MeScreen({super.key});
@@ -77,19 +78,11 @@ class _MeScreenState extends ConsumerState<MeScreen> {
               children: [
                 Expanded(
                   flex: 3,
-                  child: TextField(
-                    key: const Key('printer.host'),
-                    controller: _host,
-                    decoration: const InputDecoration(labelText: '打印机 IP', hintText: '例如 192.168.1.80'),
-                  ),
+                  child: AppField(key: const Key('printer.host'), controller: _host, label: '打印机 IP', hint: '例如 192.168.1.80'),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: TextField(
-                    key: const Key('printer.port'),
-                    controller: _port,
-                    decoration: const InputDecoration(labelText: '端口'),
-                  ),
+                  child: AppField(key: const Key('printer.port'), controller: _port, label: '端口'),
                 ),
               ],
             ),

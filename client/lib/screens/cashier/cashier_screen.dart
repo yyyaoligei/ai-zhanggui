@@ -14,6 +14,7 @@ import 'dialogs.dart';
 import 'line_editor.dart';
 import 'product_grid.dart';
 import 'settle_dialog.dart';
+import '../../widgets/field.dart';
 
 /// 收银开单：分类 | 货品 | 右侧购物车（点一行变键盘）。
 class CashierScreen extends ConsumerStatefulWidget {
@@ -179,23 +180,7 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
   Widget _searchBar() {
     return SizedBox(
       height: 44,
-      child: TextField(
-        key: const Key('search'),
-        onChanged: (v) => setState(() => _query = v),
-        decoration: InputDecoration(
-          hintText: '搜货品（拼音首字母也行）',
-          prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF71717A)),
-          contentPadding: const EdgeInsets.symmetric(vertical: 12),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFD4D4D8)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFD4D4D8)),
-          ),
-        ),
-      ),
+      child: AppField(key: const Key('search'), onChanged: (v) => setState(() => _query = v), hint: '搜货品（拼音首字母也行）', prefixIcon: FLucideIcons.search),
     );
   }
 }
