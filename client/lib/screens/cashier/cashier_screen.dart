@@ -48,7 +48,7 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
                     data: (cat) => ProductGrid(
                       products: _filter(cat.products),
                       hints: c.hint,
-                      onTap: (p) => _addProduct(p),
+                      onTap: (p, anchor) => _addProduct(p, anchor),
                     ),
                     loading: () => const Center(child: CircularProgressIndicator()),
                     error: (e, _) => Center(
@@ -82,12 +82,12 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
     }).toList();
   }
 
-  Future<void> _addProduct(Product p) async {
+  Future<void> _addProduct(Product p, Rect? anchor) async {
     final c = ref.read(cashierProvider.notifier);
     final specs = p.activeSpecs;
     Spec? s = specs.first;
     if (specs.length > 1) {
-      s = await showSpecPicker(context, p, c.hint.lastSpecs[p.id]);
+      s = await showSpecPicker(context, p, c.hint.lastSpecs[p.id], anchor: anchor);
       if (s == null) return;
     }
     c.addSpec(p, s);

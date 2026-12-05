@@ -6,34 +6,49 @@ import '../../state/session.dart';
 import '../../theme.dart';
 
 /// 选规格：只显示名称和换算，不显示价格；默认（上次买的）排第一个并标出。
-Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId) {
+/// 选规格：贴着点的那张货品卡片弹出来（下面放不下就往上），不挡住右边的购物车。
+Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId, {Rect? anchor}) {
   final specs = [...p.activeSpecs]..sort((a, b) => (a.id == lastSpecId ? 0 : 1).compareTo(b.id == lastSpecId ? 0 : 1));
-  return showDialog<Spec>(
-    context: context,
-    builder: (ctx) => Dialog(
-      key: const Key('specPicker'),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: SizedBox(
-        width: 380,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+  Widget panel(BuildContext ctx, double width) => Material(
+        key: const Key('specPicker'),
+        color: C.surface,
+        elevation: 8,
+        shadowColor: const Color(0x33000000),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFD5DDD8))),
+        child: SizedBox(
+          width: width,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                Expanded(child: Text('${p.name}　选规格', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
-                IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close, size: 18)),
+                Expanded(child: Text('${p.name} · 选规格', style: const TextStyle(fontSize: 14, color: Color(0xFF5B6B63)))),
+                IconButton(onPressed: () => Navigator.pop(ctx), visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18)),
               ]),
               for (final s in specs) ...[
-                const SizedBox(height: 12),
                 _SpecButton(spec: s, isLast: s.id == lastSpecId, onTap: () => Navigator.pop(ctx, s)),
+                const SizedBox(height: 8),
               ],
-            ],
+            ]),
           ),
         ),
-      ),
-    ),
+      );
+  return showDialog<Spec>(
+    context: context,
+    barrierColor: const Color(0x14000000),
+    builder: (ctx) {
+      if (anchor == null) return Center(child: panel(ctx, 380));
+      final screen = MediaQuery.of(ctx).size;
+      final estH = 56.0 + specs.length * 72;
+      final below = anchor.bottom + 6 + estH <= screen.height - 8;
+      return Stack(children: [
+        Positioned(
+          left: anchor.left,
+          top: below ? anchor.bottom + 6 : null,
+          bottom: below ? null : screen.height - anchor.top + 6,
+          child: panel(ctx, anchor.width),
+        ),
+      ]);
+    },
   );
 }
 
