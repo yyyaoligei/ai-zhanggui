@@ -7,7 +7,7 @@ class Qty {
     final parts = s.split('.');
     final whole = int.parse(parts[0].isEmpty ? '0' : parts[0]);
     var frac = parts.length > 1 ? parts[1] : '';
-    frac = (frac + '000').substring(0, 3);
+    frac = '${frac}000'.substring(0, 3);
     return whole * 1000 + int.parse(frac);
   }
 
@@ -152,11 +152,13 @@ class Draft {
       )
         ..lines.addAll([for (final l in (j['lines'] as List)) CartLine.fromJson(l as Map<String, dynamic>)])
         ..activePoint = j['active_point'] as int?
-        ..orderNote = j['order_note'] as String? ?? '';
+        ..orderNote = j['order_note'] as String? ?? ''
+        ..offlineId = j['offline_id'] as String?;
 
   Map<String, dynamic> toJson() => {
         'buyer_id': buyerId, 'buyer_name': buyerName, 'editing_order_id': editingOrderId, 'ticket_no': ticketNo,
         'lines': [for (final l in lines) l.toJson()], 'active_point': activePoint, 'order_note': orderNote,
+        'offline_id': offlineId,
       };
 
   int? buyerId;
@@ -167,6 +169,9 @@ class Draft {
   int? selected;
   int? activePoint;
   String orderNote = '';
+
+  /// 下单时给服务器的编号：网断了重发也只会有一张单。第一次下单时生成。
+  String? offlineId;
 
   int get total => lines.fold(0, (a, l) => a + l.amount);
   bool get isEmpty => lines.isEmpty;

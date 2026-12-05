@@ -82,4 +82,22 @@ void main() {
     await tap(t, 'group.7');
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/06-分收货点.png'));
   });
+
+  testWidgets('结算框', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await tap(t, 'buyer.change');
+    await tap(t, 'buyer.pick.6');
+    await tap(t, 'product.2');
+    for (final c in '12.5'.split('')) {
+      await tap(t, 'key.$c');
+    }
+    await tap(t, 'key.ok');
+    await tap(t, 'settle');
+    await tap(t, 'settle.round');
+    await tap(t, 'settle.paid');
+    for (final c in '500'.split('')) {
+      await tap(t, 'skey.$c');
+    }
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/07-结算框.png'));
+  });
 }

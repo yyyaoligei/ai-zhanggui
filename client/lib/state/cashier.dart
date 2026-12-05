@@ -1,9 +1,12 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../api/api_client.dart';
 import '../models.dart';
 import 'cart.dart';
+import 'settle.dart';
 import 'session.dart';
 
 /// 开单页的状态：几张单（标签页）、当前买家、右侧键盘。
@@ -78,12 +81,17 @@ class Cashier extends Notifier<int> {
 
   // ---------- 买家 ----------
 
+  /// 拿买家欠款和带价提示。拿不到（断网）就先用已有的，不打断开单。
   Future<void> _loadBuyer(int id) async {
     final api = ref.read(apiProvider);
-    final sum = await api.get('/buyers/$id/summary') as Map<String, dynamic>;
-    final b = Map<String, dynamic>.from(sum['buyer'] as Map)..['debt'] = sum['debt'];
-    buyers[id] = Buyer.fromJson(b);
-    hints[id] = PriceHints.fromJson(await api.get('/buyers/$id/price-hints') as Map<String, dynamic>);
+    try {
+      final sum = await api.get('/buyers/$id/summary') as Map<String, dynamic>;
+      final b = Map<String, dynamic>.from(sum['buyer'] as Map)..['debt'] = sum['debt'];
+      buyers[id] = Buyer.fromJson(b);
+      hints[id] = PriceHints.fromJson(await api.get('/buyers/$id/price-hints') as Map<String, dynamic>);
+    } on ApiError {
+      return;
+    }
     _bump();
   }
 
@@ -212,6 +220,51 @@ class Cashier extends Notifier<int> {
   void setOrderNote(String s) {
     draft.orderNote = s;
     _bump();
+  }
+
+  String get deviceId {
+    final p = ref.read(prefsProvider);
+    var id = p.getString('device_id');
+    if (id == null) {
+      id = 'pc-${_rand(8)}';
+      p.setString('device_id', id);
+    }
+    return id;
+  }
+
+  static String _rand(int n) {
+    const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+    final r = Random.secure();
+    return List.generate(n, (_) => chars[r.nextInt(chars.length)]).join();
+  }
+
+  /// 下单。成功返回服务器的订单，并关掉这张单、刷新买家欠款。
+  Future<Map<String, dynamic>> submit(SettleCalc calc, {required bool byItem, required bool byPoint, DateTime? date}) async {
+    final d = draft;
+    d.offlineId ??= '$deviceId-${DateTime.now().millisecondsSinceEpoch}-${_rand(4)}';
+    _bump();
+    final paid = calc.paid;
+    final body = {
+      'buyer_id': d.buyerId,
+      'lines': d.toOrderLines(),
+      'discount': calc.discount,
+      'surcharge': calc.surcharge,
+      'paid': paid,
+      if (date != null) 'order_date': '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+      'note': d.orderNote,
+      'source': 'manual',
+      'device_id': deviceId,
+      'offline_id': d.offlineId,
+      'print_labels': {'by_item': byItem, 'by_point': byPoint},
+    };
+    final api = ref.read(apiProvider);
+    final order = (d.editingOrderId == null
+        ? await api.post('/orders', body)
+        : await api.put('/orders/${d.editingOrderId}', body..remove('offline_id'))) as Map<String, dynamic>;
+    final buyerId = d.buyerId;
+    finishCurrent();
+    if (buyerId != null) _loadBuyer(buyerId);
+    return order;
   }
 
   /// 收货点 id → 名称（当前买家）

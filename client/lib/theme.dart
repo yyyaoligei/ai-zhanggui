@@ -27,6 +27,7 @@ ThemeData buildTheme() {
     fontFamilyFallback: fontFallback,
   );
   return base.copyWith(
+    dialogTheme: const DialogThemeData(backgroundColor: C.surface, surfaceTintColor: Colors.transparent),
     textTheme: base.textTheme.apply(bodyColor: C.text, displayColor: C.text),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
