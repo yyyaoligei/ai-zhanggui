@@ -1,0 +1,38 @@
+# Portainer → Stacks → Add stack → Web editor，把这整段贴进去。
+# 先在 Images → Import 导入 aizg-images.tar（里面有 aizg-server 和 postgres:16-alpine）。
+# 下面 4 个「改成…」要换掉：
+#   DB_PASSWORD：数据库密码，两处要一样，随便一长串字母数字
+#   SECRET_KEY：登录令牌用的密钥，随便一长串字母数字
+#   AIZG_OWNER_NAME / AIZG_OWNER_PIN：第一个档主账号的名字和 4 位数字密码（只在第一次启动时建）
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aizg
+      POSTGRES_PASSWORD: 改成数据库密码
+      POSTGRES_DB: aizg
+      TZ: Asia/Shanghai
+    volumes:
+      - aizg-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aizg"]
+      interval: 5s
+      retries: 10
+
+  server:
+    image: aizg-server:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AIZG_DATABASE_URL: postgresql+psycopg://aizg:改成数据库密码@db:5432/aizg
+      AIZG_SECRET_KEY: 改成一串随机长字符
+      AIZG_OWNER_NAME: 改成你的名字
+      AIZG_OWNER_PIN: "改成4位数字"
+    ports:
+      - "8000:8000"
+
+volumes:
+  aizg-db:
