@@ -11,6 +11,7 @@ import '../theme.dart';
 import 'shell.dart';
 import '../widgets/field.dart';
 import '../widgets/dialog.dart';
+import '../widgets/chip.dart';
 
 const _muted = Color(0xFF71717A);
 const _line = Color(0xFFE4E4E7);
@@ -673,27 +674,8 @@ class _BuyerEditorState extends ConsumerState<BuyerEditor> {
     child: AppField(key: key, controller: c, label: label, hint: hint),
   );
 
-  Widget _toggle(String label, bool on, VoidCallback onTap, Key key) => InkWell(
-    key: key,
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(8),
-    child: Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: on ? C.accentSoft : C.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: on ? C.accent : const Color(0xFFD4D4D8)),
-      ),
-      child: Center(
-        widthFactor: 1,
-        child: Text(
-          label,
-          style: TextStyle(color: on ? C.accent : C.text, fontWeight: on ? FontWeight.w600 : FontWeight.w400),
-        ),
-      ),
-    ),
-  );
+  Widget _toggle(String label, bool on, VoidCallback onTap, Key key) => AppChip(key: key, label: label, on: on, onTap: onTap, big: true);
+
 
   @override
   Widget build(BuildContext context) {

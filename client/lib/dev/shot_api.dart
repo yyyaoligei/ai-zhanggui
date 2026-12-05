@@ -93,6 +93,9 @@ class ShotApi {
       } else if (w is Checkbox && w.onChanged != null) {
         final f = w.onChanged!;
         cb = () => f(!(w.value ?? false));
+      } else if (w is FSwitch && w.onChange != null) {
+        final f = w.onChange!;
+        cb = () => f(!w.value);
       } else if (w is Switch && w.onChanged != null) {
         final f = w.onChanged!;
         cb = () => f(!w.value);

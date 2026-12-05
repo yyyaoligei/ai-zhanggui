@@ -9,6 +9,7 @@ import '../../state/catalog.dart';
 import '../../motion.dart';
 import '../../theme.dart';
 import 'dialogs.dart';
+import '../../widgets/chip.dart';
 
 const _muted = Color(0xFF71717A);
 const _ink = Color(0xFF3F3F46);
@@ -175,29 +176,8 @@ class LineEditor extends ConsumerWidget {
     );
   }
 
-  Widget _chip(String w, bool on, VoidCallback onTap, {Key? key}) {
-    return InkWell(
-      key: key ?? Key('note.$w'),
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: on ? C.accentSoft : C.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: on ? C.accent : const Color(0xFFD4D4D8)),
-        ),
-        child: Center(
-          widthFactor: 1,
-          child: Text(
-            w,
-            style: TextStyle(fontSize: 15, color: on ? C.accent : _ink, fontWeight: on ? FontWeight.w600 : FontWeight.w400),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _chip(String w, bool on, VoidCallback onTap, {Key? key}) => AppChip(key: key ?? Key('note.$w'), label: w, on: on, onTap: onTap, big: true);
+
 }
 
 class _FieldBox extends StatelessWidget {

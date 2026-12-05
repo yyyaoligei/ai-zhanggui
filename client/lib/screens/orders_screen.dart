@@ -137,14 +137,16 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                       for (final (k, label) in [(null, '全部'), ('credit', '赊欠'), ('paid', '已结'), ('void', '已作废')])
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
+                          child: FButton(
                             key: Key('filter.${k ?? 'all'}'),
-                            label: Text(label),
-                            selected: status == k,
-                            onSelected: (_) {
+                            variant: status == k ? .primary : .outline,
+                            size: .sm,
+                            mainAxisSize: .min,
+                            onPress: () {
                               setState(() => status = k);
                               _load();
                             },
+                            child: Text(label),
                           ),
                         ),
                       const SizedBox(width: 8),

@@ -12,6 +12,7 @@ import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/field.dart';
 import '../widgets/dialog.dart';
+import '../widgets/chip.dart';
 
 const _muted = Color(0xFF71717A);
 const _line = Color(0xFFE4E4E7);
@@ -91,24 +92,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
 
   Widget _chip(String label, bool on, VoidCallback onTap, Key key) => Padding(
     padding: const EdgeInsets.only(right: 6, bottom: 6),
-    child: InkWell(
-      key: key,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-        decoration: BoxDecoration(
-          color: on ? C.accentSoft : null,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: on ? C.accent : const Color(0xFFD4D4D8)),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(fontSize: 13, color: on ? C.accent : C.text2, fontWeight: on ? FontWeight.w600 : FontWeight.w400),
-        ),
-      ),
-    ),
+    child: AppChip(key: key, label: label, on: on, onTap: onTap),
   );
+
 
   void _onSaved(Map<String, dynamic> p) {
     ref.invalidate(catalogProvider);
@@ -253,12 +239,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             ),
             if (!active) const Text('已下架', style: TextStyle(fontSize: 12, color: C.text3)),
             if (needsWork(p))
-              Container(
-                key: Key('product.todo.$id'),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(color: C.warnSoft, borderRadius: BorderRadius.circular(4)),
-                child: const Text('待补', style: TextStyle(fontSize: 12, color: C.warn)),
-              ),
+              FBadge(key: Key('product.todo.$id'), variant: .destructive, child: const Text('待补')),
           ],
         ),
       ),
@@ -502,28 +483,9 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
 
   Widget _chip(String label, bool on, VoidCallback? onTap, Key key) => Padding(
     padding: const EdgeInsets.only(right: 6),
-    child: InkWell(
-      key: key,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: on ? C.accentSoft : C.surface,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: on ? C.accent : const Color(0xFFD4D4D8)),
-        ),
-        child: Center(
-          widthFactor: 1,
-          child: Text(
-            label,
-            style: TextStyle(color: on ? C.accent : C.text, fontWeight: on ? FontWeight.w600 : FontWeight.w400),
-          ),
-        ),
-      ),
-    ),
+    child: AppChip(key: key, label: label, on: on, onTap: onTap),
   );
+
 
   Widget _field(String label, TextEditingController c, Key key, {bool number = false, String? hint, double? width}) {
     final f = AppField(key: key, controller: c, inputFormatters: number ? _numFmt : null, onChanged: (_) => setState(() {}), label: label, hint: hint);
@@ -686,7 +648,7 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
                 ),
               ),
               const Text('在卖', style: TextStyle(color: _muted)),
-              Switch(key: const Key('edit.active'), value: active, onChanged: (v) => setState(() => active = v)),
+              FSwitch(key: const Key('edit.active'), value: active, onChange: (v) => setState(() => active = v)),
               const SizedBox(width: 12),
               FButton(mainAxisSize: .min, key: const Key('edit.save'), onPress: busy ? null : _save, child: const Text('保存')),
             ],
