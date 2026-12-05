@@ -1,0 +1,28 @@
+# 在 NAS 上：把 .env.example 复制成 .env 改好密码，然后 docker compose up -d
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aizg
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?在 .env 里填 DB_PASSWORD}
+      POSTGRES_DB: aizg
+      TZ: Asia/Shanghai
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aizg"]
+      interval: 5s
+      retries: 10
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AIZG_DATABASE_URL: postgresql+psycopg://aizg:${DB_PASSWORD}@db:5432/aizg
+      AIZG_SECRET_KEY: ${SECRET_KEY:?在 .env 里填 SECRET_KEY}
+    ports:
+      - "${PORT:-8000}:8000"

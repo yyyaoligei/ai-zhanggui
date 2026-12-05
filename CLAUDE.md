@@ -1,0 +1,29 @@
+# AI掌柜
+
+农批档口的开单、赊账、还款系统，替换商业软件「菜小秘」。服务器放在家里 NAS（Docker），客户端用 Flutter（先 Windows，再安卓平板）。
+
+- `server/`：FastAPI + SQLAlchemy 2 + PostgreSQL。金额一律存「分」（整数），数量 Numeric(14,3)。
+- 设计文档：https://claude.ai/artifact/CWavwZRKyE33BbeqHZKDhH ；界面样稿：https://claude.ai/artifact/636Xtam2P748J7VHrpD5xT
+- 跟用户交流用中文。
+
+## 写代码的方法（.claude/skills 里装好的）
+
+- 新功能、修 bug：用 `test-driven-development`，先写会失败的测试，看它失败，再写代码。
+- 遇到 bug 或测试失败：用 `systematic-debugging`，先找根因再改。
+- 说「好了 / 通过了」之前：用 `verification-before-completion`，当场跑命令拿证据。
+- 大块新功能：`brainstorming` → `writing-plans` → `executing-plans`。需求已经在设计文档里定好的，不要重新问。
+- Flutter / 网页界面：`frontend-design`；网页自动化测试：`webapp-testing`。
+- 这些 skill 里写的 `superpowers:xxx` 指的就是这里同名的 skill。
+
+## 规矩
+
+- 先提方案，用户同意再动手（设计文档里已定的除外）。
+- 不抓包菜小秘的接口，不反编译。
+- 不读 `E:\菜小秘\config.json`（可能有密钥）。
+- 删数据一律软删除（active / status），每次改动写 audit_log。
+
+## 跑测试
+
+```bash
+cd server && python -m pytest -q        # 需要本地 PostgreSQL，库 aizg_test，用户 aizg/aizg
+```

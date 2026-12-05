@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/
+# 买家名单等真实数据不进仓库
+*.csv
