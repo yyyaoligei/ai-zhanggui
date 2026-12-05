@@ -140,4 +140,20 @@ void main() {
     await tap(t, 'unpaid.97');
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/09-买家.png'));
   });
+
+  testWidgets('货品', (t) async {
+    final s = shopServer();
+    final ps = [for (final p in products) {...p, 'specs': [for (final x in p['specs'] as List) {...(x as Map<String, dynamic>)}]}];
+    final jzg = ps[0]['specs'] as List;
+    jzg[0]..['cost_big'] = 20000..['big_mode'] = 'mul'..['big_value'] = '1.2'..['small_mode'] = 'add'..['small_value'] = '3';
+    jzg[1]['cost_big'] = 9000;
+    ps.add({'id': 5, 'name': '白玉菇', 'pinyin': 'BYG', 'category_id': 1, 'graded': false, 'allow_oversell': true, 'active': true, 'specs': [
+      {...spec(51, 5, '', '件', '包', '1'), 'cost_big': null},
+    ]});
+    s.on('GET /products', (r) => (200, ps));
+    await pumpApp(t, saved: loggedIn, server: s);
+    await tap(t, 'nav.货品');
+    await tap(t, 'product.1');
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/10-货品.png'));
+  });
 }
