@@ -10,6 +10,7 @@ import 'cart_panel.dart';
 import 'dialogs.dart';
 import 'line_editor.dart';
 import 'product_grid.dart';
+import 'settle_dialog.dart';
 
 /// 收银开单：分类 | 货品 | 右侧购物车（点一行变键盘）。
 class CashierScreen extends ConsumerStatefulWidget {
@@ -99,9 +100,17 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
         ..showSnackBar(SnackBar(content: Text(problems.take(3).join('；'))));
       return;
     }
-    (widget.onSettle ?? (ctx) {
-      ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('结算框下一个任务接上')));
-    })(context);
+    if (widget.onSettle != null) {
+      widget.onSettle!(context);
+      return;
+    }
+    _openSettle(context);
+  }
+
+  Future<void> _openSettle(BuildContext context) async {
+    final order = await showSettle(context);
+    if (order == null || !context.mounted) return;
+    await showDone(context, order);
   }
 
   Widget _categories(List<Category> cats) {
