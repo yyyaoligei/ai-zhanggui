@@ -82,6 +82,7 @@ class _NavButton extends StatelessWidget {
         color: active ? C.accent : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
+          key: Key('nav.${item.label}'),
           borderRadius: BorderRadius.circular(10),
           onTap: onTap,
           child: SizedBox(
