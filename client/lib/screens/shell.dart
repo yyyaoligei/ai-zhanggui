@@ -49,6 +49,7 @@ class Shell extends ConsumerWidget {
     const top = 16.0, header = 32.0, gap = 12.0, step = 64.0, footer = 16.0 + 4 + 16;
     return Scaffold(
       body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
             key: const Key('nav'),
@@ -59,6 +60,7 @@ class Shell extends ConsumerWidget {
                 final last = navItems.length - 1;
                 final y = idx < last ? top + header + gap + idx * step : box.maxHeight - footer - step;
                 return Stack(
+                  fit: StackFit.expand,
                   children: [
                     AnimatedPositioned(
                       key: const Key('nav.indicator'),
@@ -133,12 +135,7 @@ class _NavButton extends StatelessWidget {
               width: 64,
               height: 56,
               child: Center(
-                child: AnimatedDefaultTextStyle(
-                  duration: Motion.enter,
-                  curve: Motion.ease,
-                  style: TextStyle(color: active ? Colors.white : const Color(0xFFC9D8D0), fontSize: 13, fontWeight: active ? FontWeight.w600 : FontWeight.w400),
-                  child: Text(item.label),
-                ),
+                child: Text(item.label, style: TextStyle(color: active ? Colors.white : const Color(0xFFC9D8D0), fontSize: 13, fontWeight: active ? FontWeight.w600 : FontWeight.w400)),
               ),
             ),
           ),

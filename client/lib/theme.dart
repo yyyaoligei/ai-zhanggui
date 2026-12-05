@@ -40,6 +40,8 @@ ThemeData buildTheme() {
     dialogTheme: const DialogThemeData(backgroundColor: C.surface, surfaceTintColor: Colors.transparent),
     textTheme: base.textTheme.apply(bodyColor: C.text, displayColor: C.text),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(), TargetPlatform.android: FadeForwardsPageTransitionsBuilder()}),
+    // 选中不加对勾：加了对勾整排会往右挤
+    chipTheme: const ChipThemeData(showCheckmark: false),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: C.surface,
@@ -52,18 +54,18 @@ ThemeData buildTheme() {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: C.accent,
-        minimumSize: const Size(0, 48),
+        minimumSize: const Size(0, 44),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, fontFamily: 'Noto Sans SC', fontFamilyFallback: fontFallback),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: 'Noto Sans SC', fontFamilyFallback: fontFallback),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: C.text,
-        minimumSize: const Size(0, 40),
+        minimumSize: const Size(0, 44),
         side: const BorderSide(color: Color(0x29161A17)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: const TextStyle(fontSize: 14, fontFamily: 'Noto Sans SC', fontFamilyFallback: fontFallback),
+        textStyle: const TextStyle(fontSize: 15, fontFamily: 'Noto Sans SC', fontFamilyFallback: fontFallback),
       ),
     ),
   );
