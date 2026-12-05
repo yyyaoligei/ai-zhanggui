@@ -159,6 +159,8 @@ void main() {
     await tap(t, 'nav.货品');
     await tap(t, 'product.1');
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/10-货品.png'));
+    await tap(t, 'detail.edit');
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/12-改货品.png'));
   });
 
   testWidgets('购物车分收货点', (t) async {

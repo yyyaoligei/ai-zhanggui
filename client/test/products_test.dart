@@ -104,9 +104,25 @@ void main() {
     expect(find.textContaining('2 个待补'), findsOneWidget);
   });
 
+  testWidgets('点货品先看详情，点「修改」才进编辑；取消回到详情，保存后也回到详情', (t) async {
+    await open(t);
+    await tapKey(t, 'product.1');
+    expect(find.byKey(const Key('product.detail')), findsOneWidget);
+    expect(find.byKey(const Key('product.editor')), findsNothing);
+    expect(find.textContaining('1件=10包'), findsWidgets);
+    await tapKey(t, 'detail.edit');
+    expect(find.byKey(const Key('product.editor')), findsOneWidget);
+    await tapKey(t, 'edit.cancel');
+    expect(find.byKey(const Key('product.detail')), findsOneWidget);
+    await tapKey(t, 'detail.edit');
+    await tapKey(t, 'edit.save');
+    expect(find.byKey(const Key('product.detail')), findsOneWidget);
+  });
+
   testWidgets('改换算和默认卖法：别的字段原样带回去', (t) async {
     final shop = await open(t);
     await tapKey(t, 'product.1');
+    await tapKey(t, 'detail.edit');
     expect(find.byKey(const Key('product.editor')), findsOneWidget);
     await type(t, 'spec.per.0', '12');
     await type(t, 'spec.jin.0', '4');
@@ -148,6 +164,7 @@ void main() {
       return (200, []);
     });
     await tapKey(t, 'product.2');
+    await tapKey(t, 'detail.edit');
     await type(t, 'spec.cost.0', '40');
     await tapKey(t, 'spec.bigMode.0.mul');
     await type(t, 'spec.bigValue.0', '1.2');
@@ -186,6 +203,7 @@ void main() {
       return (200, []);
     });
     await tapKey(t, 'product.3');
+    await tapKey(t, 'detail.edit');
     await type(t, 'spec.cost.0', '500');
     await tapKey(t, 'edit.save');
     expect(shop.puts['/products/3'], isNotNull);
@@ -203,6 +221,7 @@ void main() {
       return (200, []);
     });
     await tapKey(t, 'product.3');
+    await tapKey(t, 'detail.edit');
     await type(t, 'spec.cost.0', '500');
     await tapKey(t, 'edit.save');
     expect(find.byKey(const Key('cost.ok')), findsNothing);
@@ -281,6 +300,7 @@ void main() {
   testWidgets('规格：新加的可以删掉，原有的只能停用', (t) async {
     final shop = await open(t);
     await tapKey(t, 'product.1');
+    await tapKey(t, 'detail.edit');
     await tapKey(t, 'spec.add');
     expect(find.byKey(const Key('spec.big.2')), findsOneWidget);
     await tapKey(t, 'spec.remove.2');
@@ -304,6 +324,7 @@ void main() {
   testWidgets('下架货品：软删，active = false', (t) async {
     final shop = await open(t);
     await tapKey(t, 'product.2');
+    await tapKey(t, 'detail.edit');
     await tapKey(t, 'edit.active');
     await tapKey(t, 'edit.save');
     expect(shop.puts['/products/2']!['active'], false);
@@ -325,17 +346,16 @@ void main() {
     };
     shop.s.on('GET /products/3', (r) => (200, costSaved ? fresh : products[2]));
     await tapKey(t, 'product.3');
+    await tapKey(t, 'detail.edit');
     await type(t, 'spec.per.0', '25');
     await type(t, 'spec.cost.0', '500');
     // 服务器列表：保存后返回新数据
     shop.s.on('GET /products', (r) => (200, [products[0], products[1], fresh]));
     await tapKey(t, 'edit.save');
     expect(costSaved, true);
-    final cost = t.widget<EditableText>(find.descendant(of: find.byKey(const Key('spec.cost.0')), matching: find.byType(EditableText)));
-    expect(cost.controller.text, '500');
-    final per = t.widget<EditableText>(find.descendant(of: find.byKey(const Key('spec.per.0')), matching: find.byType(EditableText)));
-    expect(per.controller.text, '25');
-    expect(find.text('1件=25斤'), findsOneWidget);
+    expect(find.byKey(const Key('product.detail')), findsOneWidget);
+    expect(find.textContaining('¥500/件'), findsWidgets);
+    expect(find.text('1件=25斤'), findsNWidgets(2)); // 左边列表 + 右边详情
     expect(find.byKey(const Key('product.todo.3')), findsNothing);
   });
 }
