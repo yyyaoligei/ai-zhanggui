@@ -12,6 +12,7 @@ import 'shell.dart';
 import '../widgets/field.dart';
 import '../widgets/dialog.dart';
 import '../widgets/chip.dart';
+import '../widgets/range_picker.dart';
 
 const _muted = Color(0xFF71717A);
 const _line = Color(0xFFE4E4E7);
@@ -230,12 +231,177 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
   }
 
   List<Map<String, dynamic>> get unpaid => ((sum?['unpaid_orders'] as List?) ?? []).cast<Map<String, dynamic>>();
-  int get checkedSum => unpaid.where((o) => checked.contains(o['order_id'])).fold(0, (a, o) => a + (o['unpaid'] as int));
+
+  // ---- 时间范围 + 筛选（照菜小秘）。默认：不限时间、只看赊欠、不管备注 ----
+  DayRange range = allDays;
+  Set<String> statuses = {'credit'}; // credit 赊欠 / settled 已结清 / void 作废
+  String? noteFilter; // has 有备注 / none 无备注 / null 不管
+  List<Map<String, dynamic>>? found; // 有筛选时从 /orders 查来的单
+
+  bool get filtering => range.from != null || noteFilter != null || !(statuses.length == 1 && statuses.contains('credit'));
+
+  /// 现在列表里显示的单。每张单都有 order_id / ticket_no / order_date / receivable / unpaid / days / goods / status。
+  List<Map<String, dynamic>> get rows {
+    if (!filtering || found == null) {
+      return [
+        for (final o in unpaid) {...o, 'status': 'credit'},
+      ];
+    }
+    return found!.where((o) {
+      if (!statuses.contains(o['status'])) return false;
+      if (noteFilter == 'has' && !(o['has_note'] as bool)) return false;
+      if (noteFilter == 'none' && (o['has_note'] as bool)) return false;
+      return true;
+    }).toList();
+  }
+
+  List<Map<String, dynamic>> get creditRows => rows.where((o) => o['status'] == 'credit').toList();
+  int get checkedSum => creditRows.where((o) => checked.contains(o['order_id'])).fold(0, (a, o) => a + (o['unpaid'] as int));
+
+  String _day(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _search() async {
+    checked.clear();
+    if (!filtering) {
+      setState(() => found = null);
+      return;
+    }
+    try {
+      final list =
+          await ref
+                  .read(apiProvider)
+                  .get('/orders', query: {'buyer_id': widget.buyerId, if (range.from != null) 'day_from': _day(range.from!), if (range.to != null) 'day_to': _day(range.to!), 'limit': 1000})
+              as List;
+      final today = DateTime.now();
+      if (!mounted) return;
+      setState(() {
+        found = [
+          for (final o in list.cast<Map<String, dynamic>>())
+            {
+              'order_id': o['id'],
+              'ticket_no': o['ticket_no'],
+              'order_date': o['order_date'],
+              'receivable': o['receivable'],
+              'unpaid': o['unpaid'],
+              'days': DateTime(today.year, today.month, today.day).difference(DateTime.parse(o['order_date'] as String)).inDays,
+              'goods': [
+                for (final l in (o['lines'] as List).cast<Map<String, dynamic>>())
+                  '${l['product_name']}${(l['spec_name'] as String? ?? '').isEmpty ? '' : '(${l['spec_name']})'} ${fmtNum(num.parse(l['qty'].toString()))}${l['unit_name']}',
+              ].join('、'),
+              'status': o['status'] == 'void' ? 'void' : ((o['unpaid'] as int) > 0 ? 'credit' : 'settled'),
+              'has_note': (o['note'] as String? ?? '').isNotEmpty || (o['lines'] as List).any((l) => ((l as Map)['note'] as String? ?? '').isNotEmpty),
+            },
+        ]..sort((a, b) => (a['order_date'] as String).compareTo(b['order_date'] as String));
+      });
+    } on ApiError catch (e) {
+      if (mounted) {
+        setState(() {
+          msg = e.message;
+          msgWarn = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _pickRange(BuildContext btn) async {
+    final box = btn.findRenderObject() as RenderBox?;
+    final anchor = box == null ? Rect.zero : box.localToGlobal(Offset.zero) & box.size;
+    final r = await showRangePicker(context, anchor: anchor, current: range);
+    if (r == null) return;
+    range = r;
+    await _search();
+  }
+
+  Future<void> _openFilter() async {
+    var st = {...statuses};
+    var nf = noteFilter;
+    final ok = await showFSheet<bool>(
+      context: context,
+      side: .rtl,
+      mainAxisMaxRatio: null,
+      constraints: const BoxConstraints(maxWidth: 420),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) {
+          Widget chip(String label, bool on, VoidCallback tap, Key key) => SizedBox(
+            width: 112,
+            child: AppChip(key: key, label: label, on: on, onTap: () => set(tap), big: true),
+          );
+          return Material(
+            key: const Key('filter.sheet'),
+            color: C.surface,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('筛选', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 24),
+                    const Text('状态（可以多选）', style: TextStyle(color: _muted)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final (k, label) in [('credit', '赊欠'), ('settled', '已结清'), ('void', '作废')])
+                          chip(label, st.contains(k), () => st.contains(k) ? st.remove(k) : st.add(k), Key('filter.status.$k')),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    const Text('备注', style: TextStyle(color: _muted)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        chip('有备注', nf == 'has', () => nf = nf == 'has' ? null : 'has', const Key('filter.note.has')),
+                        chip('无备注', nf == 'none', () => nf = nf == 'none' ? null : 'none', const Key('filter.note.none')),
+                      ],
+                    ),
+                    const Spacer(),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 48,
+                            child: FButton(
+                              variant: .outline,
+                              key: const Key('filter.reset'),
+                              onPress: () => set(() {
+                                st = {'credit'};
+                                nf = null;
+                              }),
+                              child: const Text('重置'),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: SizedBox(
+                            height: 48,
+                            child: FButton(key: const Key('filter.ok'), onPress: () => Navigator.pop(ctx, true), child: const Text('确定')),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (ok != true) return;
+    statuses = st.isEmpty ? {'credit'} : st;
+    noteFilter = nf;
+    await _search();
+  }
 
   /// 点「还款」：弹出还款框，应收 = 勾的单子合计，没勾就是全部欠款。
   Future<void> _pay(Buyer b, int debt) async {
     final ids = [
-      for (final o in unpaid)
+      for (final o in creditRows)
         if (checked.contains(o['order_id'])) o['order_id'] as int,
     ];
     final paid = await showRepay(context, buyerId: b.id, buyerName: b.name, debt: debt, due: ids.isEmpty ? debt : checkedSum, orderIds: ids);
@@ -246,6 +412,7 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
       msgWarn = false;
     });
     await _load();
+    await _search();
     widget.onPaid();
     ref.read(cashierProvider.notifier).refreshBuyer(widget.buyerId);
   }
@@ -390,37 +557,66 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
 
   Widget _checkIcon(bool on) => Icon(on ? FLucideIcons.squareCheck : FLucideIcons.square, size: 22, color: on ? C.accent : _muted);
 
-  /// 全选那一行：已选几单、合计多少；一单没勾时写「全部 N 单」。
-  Widget _selectAll() {
-    final all = checked.length == unpaid.length;
-    return InkWell(
-      key: const Key('unpaid.all'),
-      onTap: () => setState(() {
-        all ? checked.clear() : checked.addAll(unpaid.map((o) => o['order_id'] as int));
-      }),
-      child: Container(
-        height: 56,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: const BoxDecoration(
-          color: Color(0xFFFAFAFA),
-          border: Border(bottom: BorderSide(color: _line)),
-        ),
-        child: Row(
-          children: [
-            _checkIcon(all),
-            const SizedBox(width: 12),
-            Text(
-              checked.isEmpty ? '全选' : '已选 ${checked.length} 单',
-              key: const Key('unpaid.selected'),
-              style: const TextStyle(fontWeight: FontWeight.w600),
+  /// 列表上面那一行：左边全选（已选几单、合计），右边时间范围、筛选。
+  Widget _toolbar() {
+    final credit = creditRows;
+    final all = credit.isNotEmpty && credit.every((o) => checked.contains(o['order_id']));
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.only(left: 16, right: 12),
+      decoration: const BoxDecoration(
+        color: Color(0xFFFAFAFA),
+        border: Border(bottom: BorderSide(color: _line)),
+      ),
+      child: Row(
+        children: [
+          if (credit.isNotEmpty)
+            InkWell(
+              key: const Key('unpaid.all'),
+              onTap: () => setState(() {
+                all ? checked.clear() : checked.addAll(credit.map((o) => o['order_id'] as int));
+              }),
+              child: Row(
+                children: [
+                  _checkIcon(all),
+                  const SizedBox(width: 12),
+                  Text(
+                    checked.isEmpty ? '全选' : '已选 ${checked.length} 单',
+                    key: const Key('unpaid.selected'),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(width: 12),
-            Text(
-              checked.isEmpty ? '不勾就从最早的单冲起' : money(checkedSum),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              credit.isEmpty ? '' : (checked.isEmpty ? '不勾就从最早的单冲起' : money(checkedSum)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(color: checked.isEmpty ? _muted : C.warn, fontWeight: checked.isEmpty ? FontWeight.w400 : FontWeight.w600, fontSize: checked.isEmpty ? 13 : 18),
             ),
-          ],
-        ),
+          ),
+          Builder(
+            builder: (btn) => FButton(
+              variant: range.from == null ? .outline : .secondary,
+              mainAxisSize: .min,
+              key: const Key('orders.range'),
+              onPress: () => _pickRange(btn),
+              prefix: const Icon(FLucideIcons.calendar, size: 16),
+              child: Text(range.from == null ? '选择时间范围' : range.label, maxLines: 1),
+            ),
+          ),
+          const SizedBox(width: 8),
+          FButton(
+            variant: (noteFilter != null || !(statuses.length == 1 && statuses.contains('credit'))) ? .secondary : .outline,
+            mainAxisSize: .min,
+            key: const Key('orders.filter'),
+            onPress: _openFilter,
+            prefix: const Icon(FLucideIcons.listFilter, size: 16),
+            child: const Text('筛选'),
+          ),
+        ],
       ),
     );
   }
@@ -428,9 +624,11 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
   Widget _unpaidRow(Map<String, dynamic> o) {
     final id = o['order_id'] as int;
     final on = checked.contains(id);
+    final st = o['status'] as String;
+    final credit = st == 'credit';
     return InkWell(
-      key: Key('unpaid.$id'),
-      onTap: () => setState(() => on ? checked.remove(id) : checked.add(id)),
+      key: credit ? Key('unpaid.$id') : Key('order.row.$id'),
+      onTap: credit ? () => setState(() => on ? checked.remove(id) : checked.add(id)) : null,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: const BoxDecoration(
@@ -438,10 +636,13 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
         ),
         child: Row(
           children: [
-            _checkIcon(on),
-            const SizedBox(width: 12),
+            // 赊欠的单能勾；已结清 / 作废的写个字，占同样的宽度，后面的列对齐
             SizedBox(
-              width: 120,
+              width: 48,
+              child: credit ? Align(alignment: Alignment.centerLeft, child: _checkIcon(on)) : Text(st == 'void' ? '作废' : '已结清', style: TextStyle(fontSize: 12, color: st == 'void' ? C.text3 : C.ok)),
+            ),
+            SizedBox(
+              width: 108,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -466,10 +667,16 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Text('下欠', style: TextStyle(fontSize: 12, color: _muted)),
+                Text(credit ? '下欠' : '共', style: const TextStyle(fontSize: 12, color: _muted)),
                 Text(
-                  money(o['unpaid'] as int),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.warn, fontFeatures: tabular),
+                  money(credit ? o['unpaid'] as int : o['receivable'] as int),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: credit ? C.warn : (st == 'void' ? C.text3 : C.text),
+                    fontFeatures: tabular,
+                    decoration: st == 'void' ? TextDecoration.lineThrough : null,
+                  ),
                 ),
               ],
             ),
@@ -502,7 +709,7 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
         children: [
           Row(
             children: [
-              tabBtn('unpaid', '未结的单 ${unpaid.length}'),
+              tabBtn('unpaid', filtering ? '筛出的单 ${rows.length}' : '未结的单 ${unpaid.length}'),
               tabBtn('payments', '还款记录'),
               const SizedBox(width: 12),
               // 提示写在标签右边，不占新的一行
@@ -525,18 +732,18 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (unpaid.isNotEmpty) _selectAll(),
+                      _toolbar(),
                       Expanded(
                         child: ListView(
                           children: [
-                            for (final o in unpaid) _unpaidRow(o),
-                            if (unpaid.isEmpty)
-                              const Padding(
-                                padding: EdgeInsets.all(24),
+                            for (final o in rows) _unpaidRow(o),
+                            if (rows.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.all(24),
                                 child: Text(
-                                  '没有欠款的单',
+                                  filtering ? '没有符合条件的单' : '没有欠款的单',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(color: C.text3),
+                                  style: const TextStyle(color: C.text3),
                                 ),
                               ),
                           ],

@@ -165,6 +165,88 @@ void main() {
     expect(find.text('全选'), findsOneWidget);
   });
 
+  Map<String, dynamic> order(int id, String date, {int receivable = 10000, int unpaid = 0, String status = 'credit', String note = ''}) => {
+    'id': id,
+    'ticket_no': id,
+    'version': 1,
+    'buyer_id': 5,
+    'buyer_name': '四膳鲜',
+    'created_at': '${date}T03:00:00Z',
+    'order_date': date,
+    'goods_total': receivable,
+    'discount': 0,
+    'surcharge': 0,
+    'extra_fee': 0,
+    'receivable': receivable,
+    'paid': receivable - unpaid,
+    'unpaid': unpaid,
+    'status': status,
+    'note': note,
+    'staff_id': 1,
+    'source': 'manual',
+    'device_id': '',
+    'offline_id': null,
+    'print_labels': {},
+    'lines': [
+      {'id': id * 10, 'line_no': 1, 'point_id': null, 'spec_id': 21, 'sell_unit': 'big', 'unit_name': '斤', 'qty': '2', 'unit_price': 5000, 'amount': 10000, 'unit_cost': null, 'price_source': 'manual', 'note': '', 'label_copies': 1, 'product_name': '鸡枞', 'spec_name': ''},
+    ],
+  };
+
+  testWidgets('筛选：右边滑出筛选，选「已结清」和「有备注」，按确定后只列这些单（已结清的没有勾选框）', (t) async {
+    final s = await open(t);
+    Map<String, dynamic>? query;
+    s.on('GET /orders', (r) {
+      query = r.queryParameters;
+      return (
+        200,
+        [
+          order(201, '2026-12-01', unpaid: 5000),
+          order(202, '2026-12-02', note: '送到后门'),
+          order(203, '2026-12-03'),
+          order(204, '2026-12-04', status: 'void', note: '错了'),
+        ],
+      );
+    });
+    await tapKey(t, 'buyer.5');
+    await tapKey(t, 'orders.filter');
+    expect(find.byKey(const Key('filter.sheet')), findsOneWidget);
+    await tapKey(t, 'filter.status.credit'); // 默认选着赊欠，点掉
+    await tapKey(t, 'filter.status.settled');
+    await tapKey(t, 'filter.note.has');
+    await tapKey(t, 'filter.ok');
+    expect(query!['buyer_id'].toString(), '5');
+    expect(find.byKey(const Key('order.row.202')), findsOneWidget);
+    expect(find.byKey(const Key('order.row.201')), findsNothing);
+    expect(find.byKey(const Key('order.row.203')), findsNothing);
+    expect(find.byKey(const Key('order.row.204')), findsNothing);
+    expect(find.text('已结清'), findsWidgets);
+    expect(find.byKey(const Key('unpaid.202')), findsNothing);
+    // 重置回到默认：只看赊欠
+    await tapKey(t, 'orders.filter');
+    await tapKey(t, 'filter.reset');
+    await tapKey(t, 'filter.ok');
+    expect(find.byKey(const Key('unpaid.97')), findsOneWidget);
+  });
+
+  testWidgets('时间范围：点「近一周」只查这一周的单', (t) async {
+    final s = await open(t);
+    Map<String, dynamic>? query;
+    s.on('GET /orders', (r) {
+      query = r.queryParameters;
+      return (200, [order(301, '2026-12-04', unpaid: 3000)]);
+    });
+    await tapKey(t, 'buyer.5');
+    await tapKey(t, 'orders.range');
+    expect(find.byKey(const Key('range.popover')), findsOneWidget);
+    await tapKey(t, 'range.week');
+    final today = DateTime.now();
+    String d(DateTime x) => '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
+    expect(query!['day_to'], d(today));
+    expect(query!['day_from'], d(today.subtract(const Duration(days: 6))));
+    expect(find.byKey(const Key('unpaid.301')), findsOneWidget);
+    expect(find.textContaining('近一周'), findsOneWidget);
+  });
+
   testWidgets('还款记录：可以撤销', (t) async {
     final s = await open(t);
     var revoked = false;
