@@ -138,7 +138,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                   child: TextField(
                     key: const Key('orders.search'),
                     onChanged: (v) => setState(() => query = v),
-                    decoration: const InputDecoration(hintText: '买家或票号', prefixIcon: Icon(Icons.search, size: 18)),
+                    decoration: const InputDecoration(hintText: '买家或票号', prefixIcon: Icon(Icons.search, size: 18), prefixIconConstraints: BoxConstraints(minWidth: 40, minHeight: 38), contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 9)),
                   ),
                 ),
               ]),
