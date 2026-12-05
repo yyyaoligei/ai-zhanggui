@@ -207,6 +207,8 @@ class CartPanel extends ConsumerWidget {
             name: c.pointName(g.pointId),
             group: g,
             active: active,
+            folded: d.folded.contains(g.pointId),
+            onFold: () => c.toggleFold(g.pointId),
             onTap: () => c.setActivePoint(g.pointId),
             onMove: !canMove
                 ? null
@@ -216,7 +218,7 @@ class CartPanel extends ConsumerWidget {
                   },
           ),
         );
-        if (active) {
+        if (!d.folded.contains(g.pointId)) {
           for (final i in g.indexes) {
             children.add(_LineRow(line: d.lines[i], index: i, indent: true, onTap: () => c.selectLine(i), onRemove: () => _confirmRemove(context, c, i)));
           }
@@ -416,10 +418,12 @@ class _LineRow extends StatelessWidget {
 }
 
 class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({required this.name, required this.group, required this.active, required this.onTap, this.onMove});
+  const _GroupHeader({required this.name, required this.group, required this.active, required this.folded, required this.onFold, required this.onTap, this.onMove});
   final String name;
   final PointGroup group;
   final bool active;
+  final bool folded;
+  final VoidCallback onFold;
   final VoidCallback onTap;
   final VoidCallback? onMove;
 
@@ -462,7 +466,13 @@ class _GroupHeader extends StatelessWidget {
             Text('${group.count} 样', style: const TextStyle(color: _muted, fontSize: 13)),
             const SizedBox(width: 12),
             Text(money(group.total), style: const TextStyle(fontWeight: FontWeight.w600)),
-            Icon(active ? Icons.expand_less : Icons.expand_more, size: 18, color: _muted),
+            IconButton(
+            key: Key('group.fold.${group.pointId ?? 'none'}'),
+            tooltip: folded ? '展开' : '收起',
+            onPressed: onFold,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(folded ? Icons.expand_more : Icons.expand_less, size: 20, color: _muted),
+          ),
           ],
         ),
       ),

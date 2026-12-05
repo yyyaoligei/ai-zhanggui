@@ -281,8 +281,14 @@ class Cashier extends Notifier<int> {
     _bump();
   }
 
+  void toggleFold(int? id) {
+    if (!draft.folded.remove(id)) draft.folded.add(id);
+    _bump();
+  }
+
   void setActivePoint(int? id) {
     draft.activePoint = id;
+    draft.folded.remove(id);
     _bump();
   }
 

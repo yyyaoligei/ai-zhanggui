@@ -173,6 +173,7 @@ class Draft {
   final List<CartLine> lines = [];
   int? selected;
   int? activePoint;
+  final Set<int?> folded = {}; // 收起来的收货点组（只在界面上用，不存）
   String orderNote = '';
 
   /// 下单时给服务器的编号：网断了重发也只会有一张单。第一次下单时生成。

@@ -189,4 +189,26 @@ void main() {
     await tapKey(t, 'point.pick.8');
     expect(find.textContaining('2 个收货点 · 2 样'), findsOneWidget);
   });
+
+  testWidgets('收货点组默认都展开，点箭头能单独收起 / 展开', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await pickBuyer(t, '5');
+    await tapKey(t, 'group.add');
+    await tapKey(t, 'point.pick.7');
+    await tapKey(t, 'product.2');
+    await typeKeys(t, '1');
+    await tapKey(t, 'key.ok');
+    await tapKey(t, 'group.add');
+    await tapKey(t, 'point.pick.8');
+    await tapKey(t, 'product.3');
+    await typeKeys(t, '1');
+    await tapKey(t, 'key.ok');
+    expect(inCart('鸡枞'), findsOneWidget);
+    expect(inCart('干香菇'), findsOneWidget);
+    await tapKey(t, 'group.fold.7');
+    expect(inCart('鸡枞'), findsNothing);
+    expect(inCart('干香菇'), findsOneWidget);
+    await tapKey(t, 'group.fold.7');
+    expect(inCart('鸡枞'), findsOneWidget);
+  });
 }
