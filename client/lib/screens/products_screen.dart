@@ -430,7 +430,7 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
           ]),
         ),
         actions: [
-          OutlinedButton(key: const Key('cost.cancel'), onPressed: () => Navigator.pop(ctx, false), child: const Text('先不改成本')),
+          OutlinedButton(key: const Key('cost.cancel'), onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
           FilledButton(key: const Key('cost.ok'), onPressed: () => Navigator.pop(ctx, true), child: const Text('确定改')),
         ],
       ),
