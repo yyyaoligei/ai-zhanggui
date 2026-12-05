@@ -253,6 +253,34 @@ class Cashier extends Notifier<int> {
     _bump();
   }
 
+  /// 购物车里点 × 删一行（已经确认过），删完回到购物车。
+  void removeLine(int i) {
+    draft.lines.removeAt(i);
+    draft.selected = null;
+    keypad = null;
+    _bump();
+  }
+
+  /// 把一整组（某个收货点或「不分收货点」）的货改到另一个收货点。
+  void moveGroup(int? from, int? to) {
+    for (final l in draft.lines) {
+      if (l.pointId == from) l.pointId = to;
+    }
+    draft.activePoint = to;
+    _bump();
+  }
+
+  /// 正在改的这一行移到另一个收货点，回到购物车。
+  void moveSelected(int? to) {
+    final i = draft.selected;
+    if (i == null) return;
+    draft.lines[i].pointId = to;
+    draft.activePoint = to;
+    draft.selected = null;
+    keypad = null;
+    _bump();
+  }
+
   void setActivePoint(int? id) {
     draft.activePoint = id;
     _bump();

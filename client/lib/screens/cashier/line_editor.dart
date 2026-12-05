@@ -39,6 +39,15 @@ class LineEditor extends ConsumerWidget {
                 Text('小计：${money(l.amount)}', style: const TextStyle(fontSize: 13, color: C.warn, fontWeight: FontWeight.w600)),
               ]),
             ),
+            if (c.buyer?.activePoints.isNotEmpty ?? false)
+              TextButton(
+                key: const Key('line.move'),
+                onPressed: () async {
+                  final id = await showPointPicker(context, c.buyer!.activePoints, title: '这样货移到哪个收货点', exclude: l.pointId, allowNone: l.pointId != null);
+                  if (id != -1) c.moveSelected(id);
+                },
+                child: const Text('换收货点'),
+              ),
             TextButton(key: const Key('line.delete'), onPressed: c.removeSelected, child: const Text('删掉', style: TextStyle(color: C.warn))),
             if (l.spec.hasSmall) _unitToggle(c, l),
           ]),

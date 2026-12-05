@@ -170,18 +170,19 @@ class _BuyerPickerState extends ConsumerState<_BuyerPicker> {
 }
 
 /// 选收货点（加一组）。返回 -1 = 取消，null = 不分收货点。
-Future<int?> showPointPicker(BuildContext context, List<DeliveryPoint> points) async {
+Future<int?> showPointPicker(BuildContext context, List<DeliveryPoint> points, {String title = '加到哪个收货点', int? exclude, bool allowNone = true}) async {
   final r = await showDialog<int>(
     context: context,
     builder: (ctx) => SimpleDialog(
-      title: const Text('加到哪个收货点'),
+      title: Text(title),
       children: [
-        for (final p in points)
+        for (final p in points.where((p) => p.id != exclude))
           SimpleDialogOption(
             key: Key('point.pick.${p.id}'),
             onPressed: () => Navigator.pop(ctx, p.id),
             child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(p.name, style: const TextStyle(fontSize: 16))),
           ),
+        if (allowNone)
         SimpleDialogOption(
           key: const Key('point.pick.none'),
           onPressed: () => Navigator.pop(ctx, 0),
