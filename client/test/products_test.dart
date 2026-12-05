@@ -48,6 +48,7 @@ Future<Shop> open(WidgetTester t) async {
     return (200, ps);
   });
   for (final p in ps) {
+    s.on('GET /products/${p['id']}', (r) => (200, p));
     s.on('PUT /products/${p['id']}', (r) {
       shop.puts['/products/${p['id']}'] = r.data as Map;
       return (200, {...p, ...(r.data as Map)}..['specs'] = p['specs']);
@@ -195,6 +196,8 @@ void main() {
       return (200, {'id': 9, 'name': '白玉菇', 'pinyin': 'BYG', 'category_id': 3, 'graded': false, 'allow_oversell': true, 'active': true,
         'specs': [spec(91, 9, '', '件', '包', '8')]});
     });
+    shop.s.on('GET /products/9', (r) => (200, {'id': 9, 'name': '白玉菇', 'pinyin': 'BYG', 'category_id': 3, 'graded': false, 'allow_oversell': true, 'active': true,
+        'specs': [spec(91, 9, '', '件', '包', '8')]}));
     await tapKey(t, 'products.add');
     await tapKey(t, 'edit.save');
     expect(find.text('品名要填'), findsOneWidget);
@@ -253,5 +256,30 @@ void main() {
     await tapKey(t, 'edit.active');
     await tapKey(t, 'edit.save');
     expect(shop.puts['/products/2']!['active'], false);
+  });
+
+  testWidgets('保存后马上显示服务器上的最新数据（含改过的成本），左边列表也跟着变', (t) async {
+    final shop = await open(t);
+    var costSaved = false;
+    shop.s.on('POST /specs/31/cost-preview', (r) => (200, []));
+    shop.s.on('PUT /specs/31/cost', (r) {
+      costSaved = true;
+      return (200, []);
+    });
+    final fresh = {...products[2], 'specs': [{...(products[2]['specs'] as List)[0] as Map<String, dynamic>, 'per_big': '25', 'cost_big': 50000}]};
+    shop.s.on('GET /products/3', (r) => (200, costSaved ? fresh : products[2]));
+    await tapKey(t, 'product.3');
+    await type(t, 'spec.per.0', '25');
+    await type(t, 'spec.cost.0', '500');
+    // 服务器列表：保存后返回新数据
+    shop.s.on('GET /products', (r) => (200, [products[0], products[1], fresh]));
+    await tapKey(t, 'edit.save');
+    expect(costSaved, true);
+    final cost = t.widget<TextField>(find.byKey(const Key('spec.cost.0')));
+    expect(cost.controller!.text, '500');
+    final per = t.widget<TextField>(find.byKey(const Key('spec.per.0')));
+    expect(per.controller!.text, '25');
+    expect(find.text('1件=25斤'), findsOneWidget);
+    expect(find.byKey(const Key('product.todo.3')), findsNothing);
   });
 }
