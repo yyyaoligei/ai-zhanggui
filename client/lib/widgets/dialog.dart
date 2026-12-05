@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 /// 弹窗：走 forui 的弹出动画（淡入 + 轻微放大）和遮罩。
 /// builder 里可以放 [AppDialog]（标题 + 内容 + 按钮），也可以放自己画的框。
-Future<T?> showAppDialog<T>({required BuildContext context, required WidgetBuilder builder, bool barrierDismissible = true}) =>
-    showFDialog<T>(
-      context: context,
-      barrierDismissible: barrierDismissible,
-      builder: (ctx, style, animation) => _DialogAnimation(animation: animation, child: Builder(builder: builder)),
-    );
+Future<T?> showAppDialog<T>({required BuildContext context, required WidgetBuilder builder, bool barrierDismissible = true}) => showFDialog<T>(
+  context: context,
+  barrierDismissible: barrierDismissible,
+  builder: (ctx, style, animation) => _DialogAnimation(
+    animation: animation,
+    child: Builder(builder: builder),
+  ),
+);
 
 class _DialogAnimation extends InheritedWidget {
   const _DialogAnimation({required this.animation, required super.child});

@@ -16,11 +16,11 @@ Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId, {
   Widget panel(BuildContext ctx, double width) => Material(
     key: const Key('specPicker'),
     color: C.surface,
-    elevation: 8,
-    shadowColor: const Color(0x33000000),
+    elevation: 6,
+    shadowColor: const Color(0x1F000000),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: Color(0xFFD4D4D8)),
+      side: const BorderSide(color: C.line),
     ),
     child: SizedBox(
       width: width,
@@ -37,7 +37,11 @@ Future<Spec?> showSpecPicker(BuildContext context, Product p, int? lastSpecId, {
                 Expanded(
                   child: Text('${p.name} · 选规格', style: const TextStyle(fontSize: 14, color: Color(0xFF71717A))),
                 ),
-                IconButton(onPressed: () => Navigator.pop(ctx), visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18)),
+                IconButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(FLucideIcons.x, size: 16, color: C.text3),
+                ),
               ],
             ),
             for (final s in specs) ...[_SpecButton(spec: s, isLast: s.id == lastSpecId, price: price?.call(s), onTap: () => Navigator.pop(ctx, s)), if (s != specs.last) const SizedBox(height: 6)],
@@ -81,7 +85,7 @@ class _SpecButton extends StatelessWidget {
       color: isLast ? const Color(0xFFF4F4F5) : C.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: isLast ? C.accent : const Color(0xFFD4D4D8), width: isLast ? 2 : 1),
+        side: BorderSide(color: isLast ? C.accent : C.line, width: isLast ? 1.5 : 1),
       ),
       child: InkWell(
         key: Key('spec.${spec.id}'),
@@ -199,7 +203,10 @@ class _BuyerPickerState extends ConsumerState<_BuyerPicker> {
                   const Expanded(
                     child: Text('选买家', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                   ),
-                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close, size: 18)),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(FLucideIcons.x, size: 16, color: C.text3),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
