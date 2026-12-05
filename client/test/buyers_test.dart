@@ -36,6 +36,18 @@ Future<FakeServer> open(WidgetTester t) async {
 }
 
 void main() {
+  testWidgets('买家列表：切走再回来，先显示上次的列表，不用等', (t) async {
+    final s = await open(t);
+    expect(find.text('四膳鲜'), findsWidgets);
+    await tapKey(t, 'nav.收银');
+    s.offline = true; // 这次读不到也照样显示上次的
+    await t.tap(find.byKey(const Key('nav.买家')));
+    await t.pump();
+    expect(find.text('四膳鲜'), findsWidgets);
+    await t.pumpAndSettle();
+    expect(find.text('四膳鲜'), findsWidgets);
+  });
+
   testWidgets('买家列表：搜名字，显示欠款', (t) async {
     final s = await open(t);
     expect(find.byKey(const Key('buyer.5')), findsOneWidget);

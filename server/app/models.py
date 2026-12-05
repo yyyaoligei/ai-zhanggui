@@ -71,7 +71,7 @@ class Buyer(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     points: Mapped[list[DeliveryPoint]] = relationship(
-        back_populates="buyer", order_by="DeliveryPoint.sort"
+        back_populates="buyer", order_by="DeliveryPoint.sort", lazy="selectin"
     )
 
 
@@ -111,7 +111,7 @@ class Product(Base):
     allow_oversell: Mapped[bool] = mapped_column(Boolean, default=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
-    specs: Mapped[list[Spec]] = relationship(back_populates="product", order_by="Spec.sort")
+    specs: Mapped[list[Spec]] = relationship(back_populates="product", order_by="Spec.sort", lazy="selectin")
 
 
 class Spec(Base):
@@ -156,7 +156,7 @@ class PriceList(Base):
     start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)  # 空 = 长期有效
 
-    items: Mapped[list[PriceListItem]] = relationship(back_populates="pricelist")
+    items: Mapped[list[PriceListItem]] = relationship(back_populates="pricelist", lazy="selectin")
 
 
 class PriceListItem(Base):
@@ -228,9 +228,9 @@ class Order(Base):
     offline_id: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
     print_labels: Mapped[dict] = mapped_column(JSON, default=dict)  # {"item": bool, "point": bool}
 
-    buyer: Mapped[Buyer] = relationship()
+    buyer: Mapped[Buyer] = relationship(lazy="selectin")
     lines: Mapped[list[OrderLine]] = relationship(
-        back_populates="order", order_by="OrderLine.line_no", cascade="all, delete-orphan"
+        back_populates="order", order_by="OrderLine.line_no", cascade="all, delete-orphan", lazy="selectin"
     )
 
 
@@ -252,7 +252,7 @@ class OrderLine(Base):
     label_copies: Mapped[int] = mapped_column(Integer, default=1)
 
     order: Mapped[Order] = relationship(back_populates="lines")
-    spec: Mapped[Spec] = relationship()
+    spec: Mapped[Spec] = relationship(lazy="selectin")
     point: Mapped[DeliveryPoint | None] = relationship()
 
 
@@ -270,7 +270,7 @@ class Payment(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_by: Mapped[int | None] = mapped_column(ForeignKey("staff.id"), nullable=True)
 
-    allocations: Mapped[list[PaymentAllocation]] = relationship(back_populates="payment")
+    allocations: Mapped[list[PaymentAllocation]] = relationship(back_populates="payment", lazy="selectin")
 
 
 class PaymentAllocation(Base):
