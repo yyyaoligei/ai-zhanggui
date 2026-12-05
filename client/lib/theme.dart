@@ -18,7 +18,7 @@ class C {
   static const text3 = Color(0xFFA1A1AA);
   // 数字键盘
   static const key = Color(0xFF27272A);
-  static const keyAlt = Color(0xFF52525B);
+  static const keyAlt = Color(0xFFE4E4E7);
   static const keypadBg = Color(0xFFF4F4F5);
   static const hairline = Color(0xFFE4E4E7); // 卡片、面板的细边
   static const rowLine = Color(0xFFF4F4F5); // 列表行之间

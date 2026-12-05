@@ -95,7 +95,6 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     child: AppChip(key: key, label: label, on: on, onTap: onTap),
   );
 
-
   void _onSaved(Map<String, dynamic> p) {
     ref.invalidate(catalogProvider);
     setState(() {
@@ -238,8 +237,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               ),
             ),
             if (!active) const Text('已下架', style: TextStyle(fontSize: 12, color: C.text3)),
-            if (needsWork(p))
-              FBadge(key: Key('product.todo.$id'), variant: .destructive, child: const Text('待补')),
+            if (needsWork(p)) FBadge(key: Key('product.todo.$id'), variant: .destructive, child: const Text('待补')),
           ],
         ),
       ),
@@ -485,7 +483,6 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
     padding: const EdgeInsets.only(right: 6),
     child: AppChip(key: key, label: label, on: on, onTap: onTap),
   );
-
 
   Widget _field(String label, TextEditingController c, Key key, {bool number = false, String? hint, double? width}) {
     final f = AppField(key: key, controller: c, inputFormatters: number ? _numFmt : null, onChanged: (_) => setState(() {}), label: label, hint: hint);

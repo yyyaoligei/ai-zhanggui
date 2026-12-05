@@ -2,6 +2,7 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models.dart';
+import '../../motion.dart';
 import '../../theme.dart';
 
 class ProductGrid extends StatelessWidget {
@@ -60,12 +61,7 @@ class _ProductCard extends StatelessWidget {
       line3Accent = h?.source == 'last' || h?.source == 'pricelist';
     }
     const muted = Color(0xFF71717A);
-    return Material(
-      color: C.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: Color(0xFFE4E4E7)),
-      ),
+    return _HoverCard(
       child: InkWell(
         key: Key('product.${product.id}'),
         borderRadius: BorderRadius.circular(10),
@@ -126,4 +122,34 @@ class _ProductCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 鼠标移上去边框变深、轻轻浮起一点；按下缩一下
+class _HoverCard extends StatefulWidget {
+  const _HoverCard({required this.child});
+  final Widget child;
+  @override
+  State<_HoverCard> createState() => _HoverCardState();
+}
+
+class _HoverCardState extends State<_HoverCard> {
+  var _hover = false;
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    onEnter: (_) => setState(() => _hover = true),
+    onExit: (_) => setState(() => _hover = false),
+    child: PressScale(
+      child: AnimatedContainer(
+        duration: Motion.press,
+        curve: Motion.ease,
+        decoration: BoxDecoration(
+          color: C.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: _hover ? const Color(0xFFA1A1AA) : C.line),
+          boxShadow: [if (_hover) const BoxShadow(color: Color(0x0F000000), blurRadius: 8, offset: Offset(0, 2))],
+        ),
+        child: Material(type: MaterialType.transparency, child: widget.child),
+      ),
+    ),
+  );
 }

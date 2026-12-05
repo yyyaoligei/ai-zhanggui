@@ -676,7 +676,6 @@ class _BuyerEditorState extends ConsumerState<BuyerEditor> {
 
   Widget _toggle(String label, bool on, VoidCallback onTap, Key key) => AppChip(key: key, label: label, on: on, onTap: onTap, big: true);
 
-
   @override
   Widget build(BuildContext context) {
     return Column(

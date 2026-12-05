@@ -177,7 +177,6 @@ class LineEditor extends ConsumerWidget {
   }
 
   Widget _chip(String w, bool on, VoidCallback onTap, {Key? key}) => AppChip(key: key ?? Key('note.$w'), label: w, on: on, onTap: onTap, big: true);
-
 }
 
 class _FieldBox extends StatelessWidget {
@@ -234,17 +233,21 @@ class _Keypad extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.read(cashierProvider.notifier);
-    Widget key(String id, Widget child, VoidCallback onTap, {Color color = C.key}) => PressScale(
+    // 数字键白底细边、深色字；确定是唯一的黑键
+    Widget key(String id, Widget child, VoidCallback onTap, {Color color = C.surface, Color ink = C.text}) => PressScale(
       child: Material(
         color: color,
-        borderRadius: BorderRadius.circular(10),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: color == C.surface ? C.line : color),
+        ),
         child: InkWell(
           key: Key('key.$id'),
           borderRadius: BorderRadius.circular(10),
           onTap: onTap,
           child: Center(
             child: DefaultTextStyle.merge(
-              style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w600),
+              style: TextStyle(color: ink, fontSize: 26, fontWeight: FontWeight.w500, fontFeatures: tabular),
               child: child,
             ),
           ),
@@ -289,7 +292,7 @@ class _Keypad extends ConsumerWidget {
                       gap,
                       row([digit('1'), digit('2'), digit('3')]),
                       gap,
-                      row([digit('0'), key('.', const Text('.'), () => c.press('.')), key('back', const Icon(Icons.backspace_outlined, color: Colors.white), c.backspace)]),
+                      row([digit('0'), key('.', const Text('.'), () => c.press('.')), key('back', const Icon(FLucideIcons.delete, color: C.text, size: 24), c.backspace)]),
                     ],
                   ),
                 ),
@@ -298,17 +301,21 @@ class _Keypad extends ConsumerWidget {
                   flex: 9 * 46 ~/ 30,
                   child: Column(
                     children: [
-                      Expanded(
-                        child: key('acc', const Text('累加', style: TextStyle(fontSize: 20)), c.accumulate, color: C.keyAlt),
-                      ),
+                      Expanded(child: key('acc', const Text('累加', style: TextStyle(fontSize: 20)), c.accumulate)),
                       gap,
                       Expanded(
-                        child: key('next', const Text('下一项', style: TextStyle(fontSize: 20)), c.next, color: C.warn),
+                        child: key('next', const Text('下一项', style: TextStyle(fontSize: 20)), c.next, color: C.keyAlt),
                       ),
                       gap,
                       Expanded(
                         flex: 2,
-                        child: key('ok', const Text('确定', style: TextStyle(fontSize: 22)), c.ok, color: C.accent),
+                        child: key(
+                          'ok',
+                          const Text('确定', style: TextStyle(fontSize: 22)),
+                          c.ok,
+                          color: C.accent,
+                          ink: Colors.white,
+                        ),
                       ),
                     ],
                   ),

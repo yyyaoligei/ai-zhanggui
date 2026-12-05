@@ -11,11 +11,5 @@ class AppChip extends StatelessWidget {
   final bool big; // 开单页手指点的地方用大一号
 
   @override
-  Widget build(BuildContext context) => FButton(
-        variant: on ? .primary : .outline,
-        size: big ? .md : .sm,
-        mainAxisSize: .min,
-        onPress: onTap,
-        child: Text(label, maxLines: 1, softWrap: false),
-      );
+  Widget build(BuildContext context) => FButton(variant: on ? .primary : .outline, size: big ? .md : .sm, mainAxisSize: .min, onPress: onTap, child: Text(label, maxLines: 1, softWrap: false));
 }
