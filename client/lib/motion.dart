@@ -1,3 +1,4 @@
+import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 动效：一条缓动曲线、几档时长，全程序统一。
@@ -66,6 +67,23 @@ class FadeSwitch extends StatelessWidget {
     switchOutCurve: Motion.ease,
     transitionBuilder: fadeRise,
     layoutBuilder: (current, previous) => Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
+    child: child,
+  );
+}
+
+/// 同一块区域里「往里走 / 退回来」：旧的先往一边淡出，新的再从另一边滑进来，两层不叠在一起。
+/// 用 Google 官方 animations 包里 Material 的「共享轴」动效。reverse = 退回来（反方向）。
+class AxisSwitch extends StatelessWidget {
+  const AxisSwitch({super.key, required this.child, this.reverse = false, this.duration = Motion.enter});
+  final Widget child;
+  final bool reverse;
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) => PageTransitionSwitcher(
+    duration: duration,
+    reverse: reverse,
+    transitionBuilder: (child, a, b) => SharedAxisTransition(animation: a, secondaryAnimation: b, transitionType: SharedAxisTransitionType.horizontal, fillColor: Colors.white, child: child),
     child: child,
   );
 }

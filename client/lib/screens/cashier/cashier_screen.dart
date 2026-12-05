@@ -72,8 +72,9 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
             color: C.surface,
             border: Border(left: BorderSide(color: Color(0xFFE4E4E7))),
           ),
-          child: FadeSwitch(
-            duration: Motion.pop,
+          // 购物车 → 输数量：往右走；返回：往左退
+          child: AxisSwitch(
+            reverse: c.editing == null,
             child: c.editing != null ? const LineEditor(key: ValueKey('editor')) : CartPanel(key: const ValueKey('cart'), onSettle: () => _settle(context)),
           ),
         ),
