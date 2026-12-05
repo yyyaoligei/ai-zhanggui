@@ -42,6 +42,7 @@ class _RepayDialogState extends ConsumerState<RepayDialog> {
   bool busy = false;
 
   int get paid => paidTyped ?? (widget.due - discount).clamp(0, 1 << 40);
+
   /// 抹零：跟结算框一样，先抹不到 10 元的零头，没有就抹不到 100 元的
   int get roundOff {
     final r10 = widget.due % 1000;

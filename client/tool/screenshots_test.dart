@@ -145,6 +145,13 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/09-买家.png'));
     await tap(t, 'buyer.pay');
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/13-还款.png'));
+    await tap(t, 'repay.close');
+    s.on('GET /orders', (r) => (200, <Object>[]));
+    await tap(t, 'orders.range');
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/14-时间范围.png'));
+    await tap(t, 'range.all');
+    await tap(t, 'orders.filter');
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/15-筛选.png'));
   });
 
   testWidgets('货品', (t) async {
