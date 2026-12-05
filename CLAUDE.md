@@ -13,6 +13,7 @@
 - 说「好了 / 通过了」之前：用 `verification-before-completion`，当场跑命令拿证据。
 - 大块新功能：`brainstorming` → `writing-plans` → `executing-plans`。需求已经在设计文档里定好的，不要重新问。
 - Flutter / 网页界面：`frontend-design`；网页自动化测试：`webapp-testing`。
+- 界面审查、打磨：`impeccable`（critique / audit / polish / layout / typeset / animate，按 Operate 模式）、`design-critique`（结构化挑问题）。impeccable 没装 scripts，按它的「Launcher unavailable」流程走。
 - 这些 skill 里写的 `superpowers:xxx` 指的就是这里同名的 skill。
 
 ## 规矩
