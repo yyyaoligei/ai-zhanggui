@@ -5,6 +5,7 @@ import '../../models.dart';
 import '../../state/cart.dart';
 import '../../state/cashier.dart';
 import '../../state/catalog.dart';
+import '../../motion.dart';
 import '../../theme.dart';
 import 'dialogs.dart';
 
@@ -19,8 +20,10 @@ class LineEditor extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(cashierProvider);
     final c = ref.read(cashierProvider.notifier);
-    final l = c.editing!;
-    final k = c.keypad!;
+    // 关掉编辑时，这一页还会淡出一小会儿，那时已经没有正在改的行了
+    final l = c.editing;
+    final k = c.keypad;
+    if (l == null || k == null) return const SizedBox.shrink();
     final presets = ref.watch(notePresetsProvider);
     final words = l.note.split(' ').where((w) => w.isNotEmpty).toSet();
     final extra = words.where((w) => !presets.contains(w));
@@ -187,7 +190,8 @@ class _Keypad extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.read(cashierProvider.notifier);
-    Widget key(String id, Widget child, VoidCallback onTap, {Color color = const Color(0xFF4A5560)}) => Material(
+    Widget key(String id, Widget child, VoidCallback onTap, {Color color = C.key}) => PressScale(
+        child: Material(
           color: color,
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
@@ -196,7 +200,8 @@ class _Keypad extends ConsumerWidget {
             onTap: onTap,
             child: Center(child: DefaultTextStyle.merge(style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w600), child: child)),
           ),
-        );
+        ),
+      );
     Widget digit(String d) => key(d, Text(d), () => c.press(d));
     const gap = SizedBox(width: 8, height: 8);
     Widget row(List<Widget> cells) => Expanded(
@@ -207,7 +212,7 @@ class _Keypad extends ConsumerWidget {
     return Container(
       margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: const Color(0xFFEEF1F4), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: C.keypadBg, borderRadius: BorderRadius.circular(12)),
       child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
@@ -238,9 +243,9 @@ class _Keypad extends ConsumerWidget {
             Expanded(
               flex: 9 * 46 ~/ 30,
               child: Column(children: [
-                Expanded(child: key('acc', const Text('累加', style: TextStyle(fontSize: 20)), c.accumulate, color: const Color(0xFF5D6A75))),
+                Expanded(child: key('acc', const Text('累加', style: TextStyle(fontSize: 20)), c.accumulate, color: C.keyAlt)),
                 gap,
-                Expanded(child: key('next', const Text('下一项', style: TextStyle(fontSize: 20)), c.next, color: const Color(0xFFE8760F))),
+                Expanded(child: key('next', const Text('下一项', style: TextStyle(fontSize: 20)), c.next, color: C.warn)),
                 gap,
                 Expanded(flex: 2, child: key('ok', const Text('确定', style: TextStyle(fontSize: 22)), c.ok, color: C.accent)),
               ]),
