@@ -100,4 +100,23 @@ void main() {
     }
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/07-结算框.png'));
   });
+
+  testWidgets('订单', (t) async {
+    final s = shopServer();
+    Map<String, dynamic> o(int id, int no, String status, String qty) => {
+          ...orderOut({
+            'buyer_id': 5, 'discount': 0, 'surcharge': 0, 'paid': status == 'paid' ? 21400 : 0, 'note': '',
+            'lines': [
+              {'spec_id': 21, 'sell_unit': 'big', 'qty': qty, 'unit_price': 6500, 'note': '挑大的', 'point_id': 7},
+              {'spec_id': 11, 'sell_unit': 'small', 'qty': '3', 'unit_price': 2300, 'note': '', 'point_id': 8},
+            ],
+          }, id),
+          'ticket_no': no, 'status': status, 'buyer_name': id == 2 ? '王记饭店' : '四膳鲜',
+        };
+    s.on('GET /orders', (r) => (200, [o(1, 275631, 'credit', '2'), o(2, 275630, 'paid', '2'), o(3, 275629, 'credit', '5')]));
+    await pumpApp(t, saved: loggedIn, server: s);
+    await tap(t, 'nav.订单');
+    await tap(t, 'order.1');
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/08-订单.png'));
+  });
 }
