@@ -15,6 +15,15 @@ const _line = Color(0xFFE1E6E3);
 int _fen(String yuanText) => ((double.tryParse(yuanText.trim()) ?? 0) * 100).round();
 String _yuanText(int fen) => fen == 0 ? '' : yuan(fen);
 
+/// 上次读到的买家列表。切页回来先显示它，后台再刷新，不用干等。
+final buyersCacheProvider = NotifierProvider<BuyersCache, List<Buyer>?>(BuyersCache.new);
+
+class BuyersCache extends Notifier<List<Buyer>?> {
+  @override
+  List<Buyer>? build() => null;
+  void set(List<Buyer> v) => state = v;
+}
+
 /// 买家：列表、详情（欠款、未结的单、还款）、新增和修改资料（含收货点）。
 class BuyersScreen extends ConsumerStatefulWidget {
   const BuyersScreen({super.key});
@@ -24,7 +33,8 @@ class BuyersScreen extends ConsumerStatefulWidget {
 }
 
 class _BuyersScreenState extends ConsumerState<BuyersScreen> {
-  List<Buyer> rows = [];
+  late List<Buyer> rows = ref.read(buyersCacheProvider) ?? [];
+  late bool loaded = ref.read(buyersCacheProvider) != null;
   int? selected;
   Buyer? editing; // 正在改的买家
   bool creating = false;
@@ -40,12 +50,16 @@ class _BuyersScreenState extends ConsumerState<BuyersScreen> {
     try {
       final r = await ref.read(apiProvider).get('/buyers', query: {if (q.isNotEmpty) 'q': q}) as List;
       if (!mounted) return;
+      final list = [for (final b in r) Buyer.fromJson(b as Map<String, dynamic>)].where((b) => !b.isWalkIn).toList();
+      if (q.isEmpty) ref.read(buyersCacheProvider.notifier).set(list);
       setState(() {
-        rows = [for (final b in r) Buyer.fromJson(b as Map<String, dynamic>)].where((b) => !b.isWalkIn).toList();
+        rows = list;
+        loaded = true;
         error = null;
       });
     } on ApiError catch (e) {
-      if (mounted) setState(() => error = e.message);
+      // 手上有上次的列表就接着用，不整页报错
+      if (mounted && !loaded) setState(() => error = e.message);
     }
   }
 
@@ -102,7 +116,7 @@ class _BuyersScreenState extends ConsumerState<BuyersScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Text('${rows.length} 个买家　一共欠 ${money(rows.fold(0, (a, b) => a + b.debt))}', style: const TextStyle(fontSize: 13, color: _muted)),
+            child: Text(!loaded ? '正在读买家…' : '${rows.length} 个买家　一共欠 ${money(rows.fold(0, (a, b) => a + b.debt))}', style: const TextStyle(fontSize: 13, color: _muted)),
           ),
           if (error != null) Padding(padding: const EdgeInsets.all(16), child: Text(error!, style: const TextStyle(color: C.warn))),
           Expanded(
