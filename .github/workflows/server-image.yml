@@ -20,10 +20,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: 打镜像
         run: |
-          docker build --platform linux/amd64 -t aizg-server:latest server
+          docker build --platform linux/amd64 --label org.opencontainers.image.source=https://github.com/${{ github.repository }} -t aizg-server:latest server
           docker pull --platform linux/amd64 postgres:16-alpine
           docker save aizg-server:latest postgres:16-alpine -o aizg-images.tar
           ls -lh aizg-images.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aizg-images
+          path: aizg-images.tar
+          retention-days: 30
+      # 打包文件先传，推 ghcr.io 失败也不耽误下载
       - name: 推到 ghcr.io（NAS 可以直接拉）
         run: |
           IMG=ghcr.io/$(echo "${{ github.repository_owner }}" | tr 'A-Z' 'a-z')/aizg-server
@@ -32,8 +38,3 @@ jobs:
           docker tag aizg-server:latest $IMG:${GITHUB_SHA::7}
           docker push $IMG:latest
           docker push $IMG:${GITHUB_SHA::7}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: aizg-images
-          path: aizg-images.tar
-          retention-days: 30
