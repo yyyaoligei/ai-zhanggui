@@ -156,15 +156,23 @@ void main() {
     expect(inCart('鸡枞'), findsNothing);
   });
 
-  testWidgets('改已经在单子里的货，按返回：改动保留', (t) async {
+  testWidgets('改已经在单子里的货：按返回不算，按确定才算', (t) async {
     await pumpApp(t, saved: loggedIn, server: shopServer());
     await tapKey(t, 'product.2');
     await typeKeys(t, '5');
     await tapKey(t, 'key.ok');
     await t.tap(inCart('鸡枞').first);
     await t.pumpAndSettle();
+    await typeKeys(t, '8');
+    await tapKey(t, 'note.挑大的');
     await tapKey(t, 'editor.back');
     expect(inCart('5 斤'), findsOneWidget);
+    expect(inCart('挑大的'), findsNothing);
+    await t.tap(inCart('鸡枞').first);
+    await t.pumpAndSettle();
+    await typeKeys(t, '8');
+    await tapKey(t, 'key.ok');
+    expect(inCart('8 斤'), findsOneWidget);
   });
 
   testWidgets('数量没填就下单：提示，不往下走', (t) async {
