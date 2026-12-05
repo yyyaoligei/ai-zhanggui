@@ -80,7 +80,7 @@ void main() {
     await tester.tap(find.byKey(const Key('me.logout')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('login.submit')), findsOneWidget);
-    final field = tester.widget<TextField>(find.byKey(const Key('login.server')));
-    expect(field.controller!.text, 'http://192.168.1.5:8000');
+    final field = tester.widget<EditableText>(find.descendant(of: find.byKey(const Key('login.server')), matching: find.byType(EditableText)));
+    expect(field.controller.text, 'http://192.168.1.5:8000');
   });
 }

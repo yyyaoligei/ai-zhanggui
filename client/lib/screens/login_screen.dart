@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import '../state/session.dart';
 import '../theme.dart';
+import '../widgets/field.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -79,23 +80,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               const Text('员工登录', style: TextStyle(fontSize: 14, color: C.text2)),
               const SizedBox(height: 24),
               _label('服务器地址'),
-              TextField(
-                key: const Key('login.server'),
-                controller: _server,
-                decoration: const InputDecoration(hintText: '例如 192.168.1.5:8000'),
-              ),
+              AppField(key: const Key('login.server'), controller: _server, hint: '例如 192.168.1.5:8000'),
               const SizedBox(height: 16),
               _label('名字'),
-              TextField(key: const Key('login.name'), controller: _name, textInputAction: TextInputAction.next),
+              AppField(key: const Key('login.name'), controller: _name),
               const SizedBox(height: 16),
               _label('密码'),
-              TextField(
+              AppField(
                 key: const Key('login.pin'),
                 controller: _pin,
                 obscureText: true,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
-                decoration: const InputDecoration(hintText: '4 位数字'),
+                hint: '4 位数字',
                 onSubmitted: (_) => _submit(),
               ),
               SizedBox(

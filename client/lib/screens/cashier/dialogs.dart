@@ -6,6 +6,8 @@ import '../../models.dart';
 import '../../state/session.dart';
 import '../../motion.dart';
 import '../../theme.dart';
+import '../../widgets/field.dart';
+import '../../widgets/dialog.dart';
 
 /// 选规格：只显示名称和换算，不显示价格；默认（上次买的）排第一个并标出。
 /// 选规格：贴着点的那张货品卡片弹出来（下面放不下就往上），不挡住右边的购物车。
@@ -148,7 +150,7 @@ class BuyerChoice {
   final Buyer? buyer; // null = 临时客户
 }
 
-Future<BuyerChoice?> showBuyerPicker(BuildContext context) => showDialog<BuyerChoice>(context: context, builder: (_) => const _BuyerPicker());
+Future<BuyerChoice?> showBuyerPicker(BuildContext context) => showAppDialog<BuyerChoice>(context: context, builder: (_) => const _BuyerPicker());
 
 class _BuyerPicker extends ConsumerStatefulWidget {
   const _BuyerPicker();
@@ -201,12 +203,7 @@ class _BuyerPickerState extends ConsumerState<_BuyerPicker> {
                 ],
               ),
               const SizedBox(height: 8),
-              TextField(
-                key: const Key('buyer.search'),
-                autofocus: true,
-                onChanged: _search,
-                decoration: const InputDecoration(hintText: '名字或拼音首字母', prefixIcon: Icon(Icons.search, size: 18)),
-              ),
+              AppField(key: const Key('buyer.search'), autofocus: true, onChanged: _search, hint: '名字或拼音首字母', prefixIcon: FLucideIcons.search),
               const SizedBox(height: 8),
               ListTile(key: const Key('buyer.pick.walkin'), title: const Text('临时客户'), subtitle: const Text('散客，默认现结'), onTap: () => Navigator.pop(context, BuyerChoice(null))),
               const Divider(height: 1),
@@ -240,7 +237,7 @@ class _BuyerPickerState extends ConsumerState<_BuyerPicker> {
 
 /// 选收货点（加一组）。返回 -1 = 取消，null = 不分收货点。
 Future<int?> showPointPicker(BuildContext context, List<DeliveryPoint> points, {String title = '加到哪个收货点', int? exclude, bool allowNone = true}) async {
-  final r = await showDialog<int>(
+  final r = await showAppDialog<int>(
     context: context,
     builder: (ctx) => SimpleDialog(
       title: Text(title),
@@ -273,11 +270,11 @@ Future<int?> showPointPicker(BuildContext context, List<DeliveryPoint> points, {
 /// 手写一条备注。
 Future<String?> showNoteInput(BuildContext context) {
   final ctrl = TextEditingController();
-  return showDialog<String>(
+  return showAppDialog<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => AppDialog(
       title: const Text('手写备注'),
-      content: TextField(key: const Key('note.input'), controller: ctrl, autofocus: true, onSubmitted: (v) => Navigator.pop(ctx, v.trim())),
+      content: AppField(key: const Key('note.input'), controller: ctrl, autofocus: true, onSubmitted: (v) => Navigator.pop(ctx, v.trim())),
       actions: [
         FButton(variant: .ghost, mainAxisSize: .min, onPress: () => Navigator.pop(ctx), child: const Text('取消')),
         FButton(mainAxisSize: .min, key: const Key('note.save'), onPress: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('加上')),

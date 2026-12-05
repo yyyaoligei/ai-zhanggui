@@ -55,7 +55,10 @@ class Shell extends ConsumerWidget {
           Container(
             key: const Key('nav'),
             width: 76,
-            decoration: const BoxDecoration(color: Color(0xFFFAFAFA), border: Border(right: BorderSide(color: C.line))),
+            decoration: const BoxDecoration(
+              color: Color(0xFFFAFAFA),
+              border: Border(right: BorderSide(color: C.line)),
+            ),
             child: LayoutBuilder(
               builder: (context, box) {
                 final last = navItems.length - 1;

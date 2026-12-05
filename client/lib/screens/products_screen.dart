@@ -10,6 +10,8 @@ import '../state/catalog.dart';
 import '../state/pricing.dart';
 import '../state/session.dart';
 import '../theme.dart';
+import '../widgets/field.dart';
+import '../widgets/dialog.dart';
 
 const _muted = Color(0xFF71717A);
 const _line = Color(0xFFE4E4E7);
@@ -169,11 +171,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: TextField(
-                    key: const Key('products.search'),
-                    onChanged: (v) => setState(() => q = v),
-                    decoration: const InputDecoration(hintText: '品名或拼音首字母', prefixIcon: Icon(Icons.search, size: 18)),
-                  ),
+                  child: AppField(key: const Key('products.search'), onChanged: (v) => setState(() => q = v), hint: '品名或拼音首字母', prefixIcon: FLucideIcons.search),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 10, 0),
@@ -439,9 +437,9 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
 
   Future<bool> _confirmCost(List<(String, Map<String, dynamic>)> rows) async {
     String m(Object? fen) => fen == null ? '没价' : money(fen as int);
-    final r = await showDialog<bool>(
+    final r = await showAppDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         title: const Text('改成本，这些价格会跟着变'),
         content: SizedBox(
           width: 480,
@@ -480,16 +478,11 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
 
   Future<void> _newCategory() async {
     final c = TextEditingController();
-    final n = await showDialog<String>(
+    final n = await showAppDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         title: const Text('新分类'),
-        content: TextField(
-          key: const Key('newcat.name'),
-          controller: c,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: '分类名称'),
-        ),
+        content: AppField(key: const Key('newcat.name'), controller: c, autofocus: true, label: '分类名称'),
         actions: [
           FButton(variant: .outline, mainAxisSize: .min, onPress: () => Navigator.pop(ctx), child: const Text('取消')),
           FButton(mainAxisSize: .min, key: const Key('newcat.ok'), onPress: () => Navigator.pop(ctx, c.text.trim()), child: const Text('加上')),
@@ -533,13 +526,7 @@ class _ProductEditorState extends ConsumerState<ProductEditor> {
   );
 
   Widget _field(String label, TextEditingController c, Key key, {bool number = false, String? hint, double? width}) {
-    final f = TextField(
-      key: key,
-      controller: c,
-      inputFormatters: number ? _numFmt : null,
-      onChanged: (_) => setState(() {}),
-      decoration: InputDecoration(labelText: label, hintText: hint, isDense: true),
-    );
+    final f = AppField(key: key, controller: c, inputFormatters: number ? _numFmt : null, onChanged: (_) => setState(() {}), label: label, hint: hint);
     return width == null ? Expanded(child: f) : SizedBox(width: width, child: f);
   }
 

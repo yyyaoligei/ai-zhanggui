@@ -7,6 +7,7 @@ import '../../state/cashier.dart';
 import '../../motion.dart';
 import '../../theme.dart';
 import 'dialogs.dart';
+import '../../widgets/dialog.dart';
 
 const _line = Color(0xFFE4E4E7);
 const _soft = Color(0xFFF4F4F5);
@@ -96,9 +97,9 @@ class CartPanel extends ConsumerWidget {
 
   Future<void> _closeTab(BuildContext context, Cashier c, int i) async {
     if (!c.drafts[i].isEmpty) {
-      final yes = await showDialog<bool>(
+      final yes = await showAppDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => AppDialog(
           content: Text('单${i + 1} 里还有货，确定不要了？'),
           actions: [
             FButton(variant: .ghost, mainAxisSize: .min, onPress: () => Navigator.pop(ctx, false), child: const Text('留着')),
@@ -280,9 +281,9 @@ class CartPanel extends ConsumerWidget {
   }
 
   Future<void> _confirmRemove(BuildContext context, Cashier c, int i) async {
-    final yes = await showDialog<bool>(
+    final yes = await showAppDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         content: Text('删掉「${c.draft.lines[i].title}」？', style: const TextStyle(fontSize: 17)),
         actions: [
           FButton(variant: .ghost, mainAxisSize: .min, key: const Key('line.x.no'), onPress: () => Navigator.pop(ctx, false), child: const Text('不删')),

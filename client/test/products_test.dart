@@ -275,10 +275,10 @@ void main() {
     shop.s.on('GET /products', (r) => (200, [products[0], products[1], fresh]));
     await tapKey(t, 'edit.save');
     expect(costSaved, true);
-    final cost = t.widget<TextField>(find.byKey(const Key('spec.cost.0')));
-    expect(cost.controller!.text, '500');
-    final per = t.widget<TextField>(find.byKey(const Key('spec.per.0')));
-    expect(per.controller!.text, '25');
+    final cost = t.widget<EditableText>(find.descendant(of: find.byKey(const Key('spec.cost.0')), matching: find.byType(EditableText)));
+    expect(cost.controller.text, '500');
+    final per = t.widget<EditableText>(find.descendant(of: find.byKey(const Key('spec.per.0')), matching: find.byType(EditableText)));
+    expect(per.controller.text, '25');
     expect(find.text('1件=25斤'), findsOneWidget);
     expect(find.byKey(const Key('product.todo.3')), findsNothing);
   });
