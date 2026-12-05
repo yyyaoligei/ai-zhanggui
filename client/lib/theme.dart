@@ -1,0 +1,66 @@
+import 'package:material_ui/material_ui.dart';
+
+/// 颜色和字体，照界面样稿。
+class C {
+  static const accent = Color(0xFF1F7A4D); // 主色：主要按钮、选中
+  static const accentSoft = Color(0xFFE6F2EC);
+  static const warn = Color(0xFFB4410C); // 欠款、提醒
+  static const warnSoft = Color(0xFFFBEDE5);
+  static const nav = Color(0xFF16352A); // 左侧导航
+  static const navActive = Color(0xFF24493B);
+  static const bg = Color(0xFFF4F5F3);
+  static const surface = Colors.white;
+  static const line = Color(0x14161A17); // 细分隔线
+  static const text = Color(0xFF161A17);
+  static const text2 = Color(0xFF545B56);
+  static const text3 = Color(0xFF8A918C);
+}
+
+const fontFallback = ['Microsoft YaHei UI', 'Microsoft YaHei', 'MiSans', 'Noto Sans CJK SC', 'PingFang SC'];
+
+ThemeData buildTheme() {
+  final base = ThemeData(
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(seedColor: C.accent, primary: C.accent, surface: C.surface),
+    scaffoldBackgroundColor: C.bg,
+    fontFamily: 'Noto Sans SC',
+    fontFamilyFallback: fontFallback,
+  );
+  return base.copyWith(
+    textTheme: base.textTheme.apply(bodyColor: C.text, displayColor: C.text),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: C.surface,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0x29161A17))),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0x29161A17))),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: C.accent, width: 1.5)),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: C.accent,
+        minimumSize: const Size(0, 48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, fontFamily: 'Noto Sans SC', fontFamilyFallback: fontFallback),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: C.text,
+        minimumSize: const Size(0, 40),
+        side: const BorderSide(color: Color(0x29161A17)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        textStyle: const TextStyle(fontSize: 14, fontFamily: 'Noto Sans SC', fontFamilyFallback: fontFallback),
+      ),
+    ),
+  );
+}
+
+/// 金额（分）→ 显示用的元，整数元不带小数。
+String yuan(int fen) {
+  final neg = fen < 0;
+  final a = fen.abs();
+  final s = a % 100 == 0 ? '${a ~/ 100}' : (a / 100).toStringAsFixed(2);
+  return neg ? '-$s' : s;
+}
