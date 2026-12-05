@@ -35,22 +35,28 @@ class _ProductCard extends StatelessWidget {
     final multi = specs.length > 1;
     final s = hints.defaultSpec(product);
     final String tag;
-    final String line2;
-    String line3;
+    final String line2; // 规格 / 单位换算
+    String line3; // 多规格：库存；单规格：价格
     var line3Accent = false;
+    String corner; // 第一行右边：单规格放库存，多规格放上次买的
+    var cornerAccent = false;
     if (multi) {
       tag = '${specs.length} 种规格';
-      line2 = '${specs.map((x) => x.name).join(' / ')}　库存 ${specs.map((x) => '${fmtNum(x.stock)}${x.hasSmall ? x.smallUnit : x.bigUnit}').join(' / ')}';
+      line2 = specs.map((x) => x.name).join(' / ');
+      line3 = '库存 ${specs.map((x) => '${fmtNum(x.stock)}${x.hasSmall ? x.smallUnit : x.bigUnit}').join(' / ')}';
       final last = hints.lastSpecs[product.id];
-      line3 = last == null ? '' : '上次买的：${s.name}';
+      corner = last == null ? '' : '上次 ${s.name}';
+      cornerAccent = true;
     } else {
       tag = s.hasSmall ? '拆' : '散';
-      line2 = [s.hasSmall ? '${s.bigUnit} / ${s.smallUnit}' : s.bigUnit, if (s.hasSmall) s.conversion(), s.stockText()].join('　');
+      line2 = [s.hasSmall ? '${s.bigUnit} / ${s.smallUnit}' : s.bigUnit, if (s.hasSmall) s.conversion()].join('　');
+      corner = s.stockText();
       final unit = s.hasSmall ? s.defaultSell : 'big';
       final h = hints.priceFor(s, unit);
       line3 = h == null ? '没定价，开单时手填' : '${sourceLabel[h.source]} ${money(h.price)}/${s.unitName(unit)}';
       line3Accent = h?.source == 'last' || h?.source == 'pricelist';
     }
+    const muted = Color(0xFF5B6B63);
     return Material(
       color: C.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xFFE1E6E3))),
@@ -68,16 +74,22 @@ class _ProductCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(children: [
-                Flexible(child: Text(product.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 170), child: Text(product.name, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
                   decoration: BoxDecoration(color: const Color(0xFFEEF1EF), borderRadius: BorderRadius.circular(4)),
                   child: Text(tag, style: const TextStyle(fontSize: 12, color: Color(0xFF3C4A43))),
                 ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(corner,
+                      maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right,
+                      style: TextStyle(fontSize: 12, color: cornerAccent ? C.accent : muted)),
+                ),
               ]),
-              Text(line2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Color(0xFF5B6B63))),
-              Text(line3, maxLines: 1, style: TextStyle(fontSize: 13, color: line3Accent ? C.accent : const Color(0xFF5B6B63))),
+              Text(line2, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: muted)),
+              Text(line3, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: line3Accent ? C.accent : muted)),
             ],
           ),
         ),
