@@ -1,4 +1,5 @@
 import 'package:animations/animations.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 动效：一条缓动曲线、几档时长，全程序统一。
@@ -128,4 +129,11 @@ class MoneyTween extends StatelessWidget {
     curve: Motion.ease,
     builder: (_, v, _) => Text(format(v.round()), key: textKey, style: style),
   );
+}
+
+/// flutter_animate 的统一入口：以后列表、卡片出现都用这个，时长和曲线跟上面一致。
+/// [i] 是第几个，前 12 个依次晚 20ms 出来（一条条往上浮），后面的不等。
+extension EnterMotion on Widget {
+  Widget enter({int i = 0}) =>
+      animate(delay: Duration(milliseconds: 20 * (i < 12 ? i : 12))).fadeIn(duration: Motion.pop, curve: Motion.ease).slideY(begin: 0.06, end: 0, duration: Motion.pop, curve: Motion.ease);
 }
