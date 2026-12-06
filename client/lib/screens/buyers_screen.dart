@@ -6,6 +6,7 @@ import '../api/api_client.dart';
 import '../models.dart';
 import '../state/cashier.dart';
 import '../state/session.dart';
+import '../motion.dart';
 import '../theme.dart';
 import 'repay_dialog.dart';
 import 'shell.dart';
@@ -736,7 +737,7 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
                       Expanded(
                         child: ListView(
                           children: [
-                            for (final o in rows) _unpaidRow(o),
+                            for (final (i, o) in rows.indexed) _unpaidRow(o).enter(i: i),
                             if (rows.isEmpty)
                               Padding(
                                 padding: const EdgeInsets.all(24),
