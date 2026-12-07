@@ -242,11 +242,29 @@ class _BuyerPickerState extends ConsumerState<_BuyerPicker> {
   }
 }
 
-/// 添加入口的单选弹窗。选定后提交；关闭时保留当前收货点。
-Future<int?> showAddPointPicker(BuildContext context, List<DeliveryPoint> points, int? current) async {
-  final picked = await showAppDialog<int>(
-    context: context,
-    builder: (ctx) {
+/// 浮层跟随购物车里的添加按钮，空间不足时由 FPopover 翻转位置。
+class AddPointButton extends StatelessWidget {
+  const AddPointButton({super.key, required this.points, required this.current, required this.onSelected});
+  final List<DeliveryPoint> points;
+  final int? current;
+  final ValueChanged<int?> onSelected;
+
+  @override
+  Widget build(BuildContext context) => FPopover(
+    semanticsLabel: '选择收货点',
+    childAnchor: Alignment.bottomLeft,
+    popoverAnchor: Alignment.topLeft,
+    autofocus: true,
+    constraints: const FPortalConstraints(maxWidth: 288, maxHeight: 320),
+    builder: (_, controller, _) => FButton(
+      variant: .outline,
+      mainAxisSize: .min,
+      key: const Key('group.add'),
+      onPress: controller.toggle,
+      prefix: const Icon(Icons.add, size: 16),
+      child: const Text('收货点'),
+    ),
+    popoverBuilder: (_, controller) {
       Widget option(int? id, String name) {
         final selected = current == id;
         return Semantics(
@@ -254,38 +272,48 @@ Future<int?> showAddPointPicker(BuildContext context, List<DeliveryPoint> points
           child: ListTile(
             key: Key('point.pick.${id ?? 'none'}'),
             dense: true,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 10),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             selected: selected,
             selectedTileColor: C.accentSoft,
             selectedColor: C.accent,
-            leading: Icon(id == null ? Icons.layers_outlined : Icons.place_outlined, size: 20),
+            leading: Icon(id == null ? Icons.layers_outlined : Icons.place_outlined, size: 18),
             title: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
-            trailing: selected ? const Icon(Icons.check, size: 19) : null,
-            onTap: () => Navigator.pop(ctx, id ?? 0),
+            trailing: selected ? const Icon(Icons.check, size: 18) : null,
+            onTap: () {
+              controller.hide();
+              onSelected(id);
+            },
           ),
         );
       }
-      return Dialog(
+      return Material(
         key: const Key('point.add.dialog'),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380, maxHeight: 450),
+        type: MaterialType.transparency,
+        child: SizedBox(
+          width: 272,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: const EdgeInsets.all(6),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(children: [
-                  const SizedBox(width: 8),
-                  const Expanded(child: Text('选择收货点', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
-                  IconButton(key: const Key('point.add.close'), tooltip: '关闭', icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                  const SizedBox(width: 10),
+                  const Expanded(child: Text('选择收货点', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
+                  IconButton(key: const Key('point.add.close'), tooltip: '关闭', visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 17), onPressed: controller.hide),
                 ]),
-                if (points.isNotEmpty) ...[
-                  Flexible(child: ListView(shrinkWrap: true, padding: EdgeInsets.zero, children: [for (final p in points) option(p.id, p.name)])),
-                  const Divider(height: 12, color: C.line),
-                ],
-                option(null, '不分收货点'),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    children: [
+                      for (final p in points) option(p.id, p.name),
+                      if (points.isNotEmpty) const Divider(height: 8, color: C.line),
+                      option(null, '不分收货点'),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -293,8 +321,6 @@ Future<int?> showAddPointPicker(BuildContext context, List<DeliveryPoint> points
       );
     },
   );
-  if (picked == null) return -1;
-  return picked == 0 ? null : picked;
 }
 
 /// 移动已有货品或整组时选择目标收货点。返回 -1 = 取消，null = 不分收货点。

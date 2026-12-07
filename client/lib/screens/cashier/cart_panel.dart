@@ -244,17 +244,7 @@ class CartPanel extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: Row(
             children: [
-              FButton(
-                variant: .outline,
-                mainAxisSize: .min,
-                key: const Key('group.add'),
-                onPress: () async {
-                  final id = await showAddPointPicker(context, b?.activePoints ?? const [], d.activePoint);
-                  if (id != -1) c.setActivePoint(id);
-                },
-                prefix: const Icon(Icons.add, size: 16),
-                child: const Text('收货点'),
-              ),
+              AddPointButton(points: b?.activePoints ?? const [], current: d.activePoint, onSelected: c.setActivePoint),
             ],
           ),
         ),

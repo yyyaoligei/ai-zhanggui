@@ -86,7 +86,7 @@ void main() {
     final (_, printer) = await pump(t);
     await tapKey(t, 'order.1');
     final detail = find.byKey(const Key('order.detail'));
-    expect(find.descendant(of: detail, matching: find.textContaining('天地')), findsWidgets);
+    expect(find.descendant(of: detail, matching: find.text('收货点 · 天地')), findsOneWidget);
     expect(find.descendant(of: detail, matching: find.textContaining('鸡枞')), findsOneWidget);
     expect(find.descendant(of: detail, matching: find.textContaining('挑大的')), findsOneWidget);
     await tapKey(t, 'order.reprint');

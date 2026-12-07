@@ -415,24 +415,31 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: _line),
               ),
+              clipBehavior: Clip.antiAlias,
               child: ListView(
                 children: [
                   for (final e in groups.entries) ...[
                     if (split)
-                      Container(
-                        color: const Color(0xFFFAFAFA),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        child: Row(
-                          children: [
-                            Text(e.key ?? '没分收货点', style: const TextStyle(fontWeight: FontWeight.w600)),
-                            const Spacer(),
-                            Text('小计 ${money(e.value.fold<int>(0, (a, l) => a + (l['amount'] as int)))}', style: const TextStyle(color: _muted)),
-                          ],
+                      Semantics(
+                        header: true,
+                        child: Container(
+                          color: C.accentSoft,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.place_outlined, color: C.accent, size: 18),
+                              const SizedBox(width: 7),
+                              Expanded(child: Text(e.key == null ? '不分收货点' : '收货点 · ${e.key}', maxLines: 2, overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: C.accent))),
+                              const SizedBox(width: 8),
+                              Text('小计 ${money(e.value.fold<int>(0, (a, l) => a + (l['amount'] as int)))}', style: const TextStyle(color: C.accent, fontWeight: FontWeight.w600, fontFeatures: tabular)),
+                            ],
+                          ),
                         ),
                       ),
                     for (final l in e.value)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        padding: EdgeInsets.fromLTRB(split ? 40 : 16, 10, 16, 10),
                         decoration: const BoxDecoration(
                           border: Border(bottom: BorderSide(color: Color(0xFFF4F4F5))),
                         ),
