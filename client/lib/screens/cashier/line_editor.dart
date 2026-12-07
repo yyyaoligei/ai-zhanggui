@@ -176,7 +176,7 @@ class LineEditor extends ConsumerWidget {
 
     return Container(
       padding: const EdgeInsets.all(pad),
-      decoration: BoxDecoration(color: const Color(0xFFF4F4F5), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: C.keypadBg, borderRadius: BorderRadius.circular(10)),
       child: Stack(
         children: [
           AnimatedPositioned(
@@ -219,7 +219,7 @@ class _FieldBox extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFFF4F4F5) : C.surface,
+          color: active ? C.accentSoft : C.surface,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: active ? C.accent : const Color(0xFFD4D4D8), width: active ? 2 : 1),
         ),

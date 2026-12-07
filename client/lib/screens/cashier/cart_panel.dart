@@ -9,9 +9,9 @@ import '../../theme.dart';
 import 'dialogs.dart';
 import '../../widgets/dialog.dart';
 
-const _line = Color(0xFFE4E4E7);
-const _soft = Color(0xFFF4F4F5);
-const _muted = Color(0xFF71717A);
+const _line = C.line;
+const _soft = C.bg;
+const _muted = C.muted;
 
 /// 右侧：标签页、买家、购物车、合计和按钮。
 class CartPanel extends ConsumerWidget {

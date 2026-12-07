@@ -1,29 +1,28 @@
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 配色：forui / shadcn 的中性灰（zinc），主按钮近黑，提醒用红橙。
-/// 名字沿用以前的（accent 等），各页面不用跟着改。
+/// 档口工作台：松绿色用于操作与选择，赭橙色用于欠款和提醒。
 class C {
-  static const accent = Color(0xFF18181B); // 主色：主要按钮、选中（近黑）
-  static const accentSoft = Color(0xFFF4F4F5); // 选中行、浅底
-  static const warn = Color(0xFFDC4A1A); // 欠款、提醒（红橙）
-  static const warnSoft = Color(0xFFFDF0EA);
-  static const nav = Color(0xFF18181B); // 左侧导航
-  static const navActive = Color(0xFF3F3F46);
-  static const bg = Color(0xFFF4F4F5);
+  static const accent = Color(0xFF155B49); // 主色：主要按钮、选中
+  static const accentSoft = Color(0xFFE0F0E8); // 选中行、浅底
+  static const warn = Color(0xFFAA481B); // 欠款、提醒（红橙）
+  static const warnSoft = Color(0xFFFFEEE4);
+  static const nav = Color(0xFF155B49); // 左侧导航
+  static const navActive = Color(0xFF206A56);
+  static const bg = Color(0xFFF2F5F3);
   static const surface = Colors.white;
-  static const line = Color(0xFFE4E4E7); // 细分隔线
-  static const text = Color(0xFF09090B);
-  static const text2 = Color(0xFF52525B);
-  static const text3 = Color(0xFFA1A1AA);
+  static const line = Color(0xFFD7E1DB); // 细分隔线
+  static const text = Color(0xFF192723);
+  static const text2 = Color(0xFF465952);
+  static const text3 = Color(0xFF5E6D67);
   // 数字键盘
-  static const key = Color(0xFF27272A);
-  static const keyAlt = Color(0xFFE4E4E7);
-  static const keypadBg = Color(0xFFF4F4F5);
-  static const hairline = Color(0xFFE4E4E7); // 卡片、面板的细边
-  static const rowLine = Color(0xFFF4F4F5); // 列表行之间
-  static const muted = Color(0xFF71717A); // 次要文字
-  static const ok = Color(0xFF16A34A); // 已结、成功
+  static const key = Color(0xFF213A30);
+  static const keyAlt = Color(0xFFD7E1DB);
+  static const keypadBg = Color(0xFFF2F5F3);
+  static const hairline = Color(0xFFD7E1DB); // 卡片、面板的细边
+  static const rowLine = Color(0xFFF2F5F3); // 列表行之间
+  static const muted = Color(0xFF596B63); // 次要文字
+  static const ok = Color(0xFF207044); // 已结、成功
 }
 
 /// 金额、数量用等宽数字，竖着对得齐，滚动时也不抖。
@@ -33,7 +32,7 @@ const tabular = [FontFeature.tabularFigures()];
 const font = 'Source Han Sans SC';
 const fontFallback = ['Microsoft YaHei UI', 'Microsoft YaHei', 'MiSans', 'Noto Sans CJK SC', 'PingFang SC'];
 
-/// forui 的主题：中性灰 + 红橙提醒 + 思源黑体。桌面尺寸（平板以后再切 touch）。
+/// forui 的主题：松绿操作色 + 赭橙提醒 + 思源黑体。桌面尺寸（平板以后再切 touch）。
 FThemeData buildFTheme({bool touch = false}) {
   final colors = FColors.neutralLight.copyWith(
     background: C.surface,
@@ -58,7 +57,7 @@ ThemeData buildTheme() {
   // 还没换成 forui 的老控件（Material）也用同一套颜色和字体
   final base = ThemeData(
     useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(seedColor: C.accent, primary: C.accent, onPrimary: Colors.white, surface: C.surface, error: C.warn, dynamicSchemeVariant: DynamicSchemeVariant.monochrome),
+    colorScheme: ColorScheme.fromSeed(seedColor: C.accent, primary: C.accent, onPrimary: Colors.white, surface: C.surface, error: C.warn, dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot),
     scaffoldBackgroundColor: C.bg,
     fontFamily: font,
     fontFamilyFallback: fontFallback,

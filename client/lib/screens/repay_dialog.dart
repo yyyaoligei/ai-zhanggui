@@ -9,8 +9,8 @@ import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/dialog.dart';
 
-const _bg = Color(0xFFF4F4F5);
-const _muted = Color(0xFF71717A);
+const _bg = C.bg;
+const _muted = C.muted;
 
 /// 还款框（照菜小秘：买家详情里勾单子，点「还款」弹出来）。
 /// 应收 = 勾的单子合计；没勾就是全部欠款，从最早的单冲起。
