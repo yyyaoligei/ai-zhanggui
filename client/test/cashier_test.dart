@@ -127,6 +127,10 @@ void main() {
     await pickBuyer(t, '5');
     expect(find.byKey(const Key('point.pick.7')), findsNothing);
     await tapKey(t, 'group.add');
+    final button = t.getRect(find.byKey(const Key('group.add')));
+    final panel = t.getRect(find.byKey(const Key('point.add.dialog')));
+    expect(panel.left, closeTo(button.left, 12));
+    expect(panel.top, closeTo(button.bottom, 12));
     expect(t.widget<ListTile>(find.byKey(const Key('point.pick.none'))).selected, isTrue);
     await tapKey(t, 'point.pick.7');
     expect(find.byKey(const Key('point.add.dialog')), findsNothing);
