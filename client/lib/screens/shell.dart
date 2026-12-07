@@ -56,7 +56,7 @@ class Shell extends ConsumerWidget {
             key: const Key('nav'),
             width: 76,
             decoration: const BoxDecoration(
-              color: Color(0xFFFAFAFA),
+              color: C.nav,
               border: Border(right: BorderSide(color: C.line)),
             ),
             child: LayoutBuilder(
@@ -76,7 +76,7 @@ class Shell extends ConsumerWidget {
                       height: 56,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: C.surface,
+                          color: C.accentSoft,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: C.line),
                           boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 3, offset: Offset(0, 1))],
@@ -92,7 +92,7 @@ class Shell extends ConsumerWidget {
                             child: Text(
                               'AI\n掌柜',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w700, height: 1.2),
+                              style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700, height: 1.2),
                             ),
                           ),
                           const SizedBox(height: gap),
@@ -102,7 +102,7 @@ class Shell extends ConsumerWidget {
                           const SizedBox(height: 4),
                           SizedBox(
                             height: 16,
-                            child: Text(me?.name ?? '', maxLines: 1, style: const TextStyle(color: C.muted, fontSize: 12, height: 1.2)),
+                            child: Text(me?.name ?? '', maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 12, height: 1.2)),
                           ),
                         ],
                       ),
@@ -146,12 +146,12 @@ class _NavButton extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(item.icon, size: 18, color: active ? C.text : C.muted),
+                  Icon(item.icon, size: 18, color: active ? C.accent : Colors.white),
                   const SizedBox(height: 4),
                   Text(
                     item.label,
                     maxLines: 1,
-                    style: TextStyle(color: active ? C.text : C.text2, fontSize: 12, fontWeight: active ? FontWeight.w600 : FontWeight.w400, height: 1.2),
+                    style: TextStyle(color: active ? C.accent : Colors.white, fontSize: 12, fontWeight: active ? FontWeight.w600 : FontWeight.w400, height: 1.2),
                   ),
                 ],
               ),

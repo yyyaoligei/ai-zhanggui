@@ -70,7 +70,7 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
           width: 470,
           decoration: const BoxDecoration(
             color: C.surface,
-            border: Border(left: BorderSide(color: Color(0xFFE4E4E7))),
+            border: Border(left: BorderSide(color: C.line)),
           ),
           // 购物车 → 输数量：往右走；返回：往左退
           child: AxisSwitch(
@@ -157,12 +157,12 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
           height: 52,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? const Color(0xFFF4F4F5) : C.surface,
+            color: active ? C.accentSoft : C.surface,
             border: Border(left: BorderSide(color: active ? C.accent : Colors.transparent, width: 4)),
           ),
           child: Text(
             label,
-            style: TextStyle(fontSize: 14, color: active ? C.accent : const Color(0xFF3F3F46), fontWeight: active ? FontWeight.w600 : FontWeight.w400),
+            style: TextStyle(fontSize: 14, color: active ? C.accent : C.text2, fontWeight: active ? FontWeight.w600 : FontWeight.w400),
           ),
         ),
       );
@@ -172,7 +172,7 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
       width: 104,
       decoration: const BoxDecoration(
         color: C.surface,
-        border: Border(right: BorderSide(color: Color(0xFFE4E4E7))),
+        border: Border(right: BorderSide(color: C.line)),
       ),
       child: ListView(padding: const EdgeInsets.only(top: 64), children: [item('全部', null, const Key('cat.all')), for (final c in cats) item(c.name, c.id, Key('cat.${c.id}'))]),
     );

@@ -63,7 +63,7 @@ class _ProductCard extends StatelessWidget {
       line3 = h == null ? '没定价，开单时手填' : '${sourceLabel[h.source]} ${money(h.price)}/${s.unitName(unit)}';
       line3Accent = h?.source == 'last' || h?.source == 'pricelist';
     }
-    const muted = Color(0xFF71717A);
+    const muted = C.muted;
     return _HoverCard(
       editing: editing,
       child: InkWell(
@@ -133,7 +133,7 @@ class _ProductCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     const Text(
                       '录入中',
-                      style: TextStyle(fontSize: 12, color: C.text, fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: 12, color: C.accent, fontWeight: FontWeight.w600),
                     ).enter(),
                   ],
                 ],
