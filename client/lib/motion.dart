@@ -110,7 +110,7 @@ class _PressScaleState extends State<PressScale> {
     onPointerDown: (_) => _set(true),
     onPointerUp: (_) => _set(false),
     onPointerCancel: (_) => _set(false),
-    child: AnimatedScale(scale: down ? 0.97 : 1, duration: Motion.press, curve: Motion.ease, child: widget.child),
+    child: AnimatedScale(scale: down && !MediaQuery.disableAnimationsOf(context) ? 0.97 : 1, duration: Motion.press, curve: Motion.ease, child: widget.child),
   );
 }
 
@@ -134,6 +134,10 @@ class MoneyTween extends StatelessWidget {
 /// flutter_animate 的统一入口：以后列表、卡片出现都用这个，时长和曲线跟上面一致。
 /// [i] 是第几个，前 12 个依次晚 20ms 出来（一条条往上浮），后面的不等。
 extension EnterMotion on Widget {
-  Widget enter({int i = 0}) =>
-      animate(delay: Duration(milliseconds: 20 * (i < 12 ? i : 12))).fadeIn(duration: Motion.pop, curve: Motion.ease).slideY(begin: 0.06, end: 0, duration: Motion.pop, curve: Motion.ease);
+  Widget enter({int i = 0}) => Builder(
+    builder: (context) {
+      if (MediaQuery.disableAnimationsOf(context)) return this;
+      return animate(delay: Duration(milliseconds: 20 * (i < 12 ? i : 12))).fadeIn(duration: Motion.pop, curve: Motion.ease).slideY(begin: 0.06, end: 0, duration: Motion.pop, curve: Motion.ease);
+    },
+  );
 }

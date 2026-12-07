@@ -48,7 +48,7 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
                 const SizedBox(height: 12),
                 Expanded(
                   child: catalog.when(
-                    data: (cat) => ProductGrid(products: _filter(cat.products), hints: c.hint, onTap: (p, anchor) => _addProduct(p, anchor)),
+                    data: (cat) => ProductGrid(products: _filter(cat.products), hints: c.hint, editingProductId: c.editing?.product.id, onTap: _addProduct),
                     loading: () => const Center(child: CircularProgressIndicator()),
                     error: (e, _) => Center(
                       child: Column(

@@ -6,9 +6,10 @@ import '../../motion.dart';
 import '../../theme.dart';
 
 class ProductGrid extends StatelessWidget {
-  const ProductGrid({super.key, required this.products, required this.hints, required this.onTap});
+  const ProductGrid({super.key, required this.products, required this.hints, this.editingProductId, required this.onTap});
   final List<Product> products;
   final PriceHints hints;
+  final int? editingProductId;
   final void Function(Product, Rect? anchor) onTap; // anchor = 点的那张卡片在屏幕上的位置
 
   @override
@@ -23,14 +24,15 @@ class ProductGrid extends StatelessWidget {
       padding: const EdgeInsets.only(right: 14, bottom: 16),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 92),
       itemCount: products.length,
-      itemBuilder: (_, i) => _ProductCard(product: products[i], hints: hints, onTap: (r) => onTap(products[i], r)),
+      itemBuilder: (_, i) => _ProductCard(product: products[i], hints: hints, editing: products[i].id == editingProductId, onTap: (r) => onTap(products[i], r)),
     );
   }
 }
 
 class _ProductCard extends StatelessWidget {
-  const _ProductCard({required this.product, required this.hints, required this.onTap});
+  const _ProductCard({required this.product, required this.hints, required this.editing, required this.onTap});
   final Product product;
+  final bool editing;
   final PriceHints hints;
   final void Function(Rect?) onTap;
 
@@ -63,6 +65,7 @@ class _ProductCard extends StatelessWidget {
     }
     const muted = Color(0xFF71717A);
     return _HoverCard(
+      editing: editing,
       child: InkWell(
         key: Key('product.${product.id}'),
         borderRadius: BorderRadius.circular(10),
@@ -78,18 +81,24 @@ class _ProductCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 170),
-                    child: Text(
-                      product.name,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  Expanded(
+                    flex: 2,
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            product.name,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FBadge(variant: .secondary, child: Text(tag, maxLines: 1)),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  FBadge(variant: .secondary, child: Text(tag, maxLines: 1)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -110,12 +119,24 @@ class _ProductCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 13, color: muted),
               ),
-              Text(
-                line3,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13, color: line3Accent ? C.accent : muted),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      line3,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, color: line3Accent ? C.accent : muted),
+                    ),
+                  ),
+                  if (editing) ...[
+                    const SizedBox(width: 6),
+                    const Text(
+                      '录入中',
+                      style: TextStyle(fontSize: 12, color: C.text, fontWeight: FontWeight.w600),
+                    ).enter(),
+                  ],
+                ],
               ),
             ],
           ),
@@ -127,8 +148,9 @@ class _ProductCard extends StatelessWidget {
 
 /// 鼠标移上去边框变深、轻轻浮起一点；按下缩一下
 class _HoverCard extends StatefulWidget {
-  const _HoverCard({required this.child});
+  const _HoverCard({required this.child, required this.editing});
   final Widget child;
+  final bool editing;
   @override
   State<_HoverCard> createState() => _HoverCardState();
 }
@@ -141,12 +163,18 @@ class _HoverCardState extends State<_HoverCard> {
     onExit: (_) => setState(() => _hover = false),
     child: PressScale(
       child: AnimatedContainer(
-        duration: Motion.press,
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.press,
         curve: Motion.ease,
         decoration: BoxDecoration(
-          color: C.surface,
+          color: widget.editing ? C.accentSoft : C.surface,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: _hover ? const Color(0xFFA1A1AA) : C.line),
+          border: Border.all(
+            color: widget.editing
+                ? C.accent
+                : _hover
+                ? const Color(0xFFA1A1AA)
+                : C.line,
+          ),
           boxShadow: [if (_hover) const BoxShadow(color: Color(0x0F000000), blurRadius: 8, offset: Offset(0, 2))],
         ),
         child: Material(type: MaterialType.transparency, child: widget.child),
