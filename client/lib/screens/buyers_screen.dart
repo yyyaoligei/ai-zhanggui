@@ -227,7 +227,12 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
         payments = p.cast<Map<String, dynamic>>();
       });
     } on ApiError catch (e) {
-      if (mounted) setState(() => msg = e.message);
+      if (mounted) {
+        setState(() {
+          msg = sum == null ? e.message : '买家账目刷新失败：${e.message}';
+          msgWarn = true;
+        });
+      }
     }
   }
 
@@ -409,7 +414,7 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
     if (paid == null || !mounted) return;
     checked.clear();
     setState(() {
-      msg = '还款记好了：${money(paid)}';
+      msg = '已收款 ${money(paid)}';
       msgWarn = false;
     });
     await _load();
@@ -715,13 +720,33 @@ class _BuyerDetailState extends ConsumerState<BuyerDetail> {
               const SizedBox(width: 12),
               // 提示写在标签右边，不占新的一行
               Expanded(
-                child: Text(
-                  msg ?? '',
-                  key: const Key('buyer.msg'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.right,
-                  style: TextStyle(color: msgWarn ? C.warn : C.accent),
+                child: Semantics(
+                  liveRegion: true,
+                  child: msg == null
+                      ? const SizedBox.shrink()
+                      : Align(
+                          alignment: Alignment.centerRight,
+                          child: Tooltip(
+                            message: msg!,
+                            excludeFromSemantics: true,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(msgWarn ? Icons.error_outline : Icons.check_circle_outline, size: 16, color: msgWarn ? C.warn : C.ok),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    msg!,
+                                    key: const Key('buyer.msg'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(color: msgWarn ? C.warn : C.text, fontWeight: FontWeight.w600, fontFeatures: tabular),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ).enter(),
                 ),
               ),
               const SizedBox(width: 16),

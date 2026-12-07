@@ -62,8 +62,10 @@ void main() {
     await pumpApp(t, saved: loggedIn, server: shopServer());
     await tapKey(t, 'product.2');
     expect(find.byKey(const Key('key.7')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('product.2')), matching: find.text('录入中')), findsOneWidget);
     await typeKeys(t, '12.5');
     await tapKey(t, 'key.ok');
+    expect(find.text('录入中'), findsNothing);
     expect(find.byKey(const Key('key.7')), findsNothing);
     expect(inCart('12.5 斤'), findsOneWidget);
     expect(t.widget<Text>(find.byKey(const Key('cart.total'))).data, '¥850');

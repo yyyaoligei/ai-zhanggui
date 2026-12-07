@@ -3,6 +3,7 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../motion.dart';
 import '../state/cart.dart';
 import '../state/session.dart';
 import '../theme.dart';
@@ -70,18 +71,31 @@ class _RepayDialogState extends ConsumerState<RepayDialog> {
   });
 
   Future<void> _submit() async {
+    if (busy) return;
     if (paid + discount <= 0) {
       setState(() => error = '填一下这次还多少');
       return;
     }
-    setState(() => busy = true);
+    final submittedAmount = paid;
+    setState(() {
+      busy = true;
+      error = null;
+    });
     try {
-      await ref.read(apiProvider).post('/payments', {'buyer_id': widget.buyerId, 'amount': paid, 'discount': discount, 'order_ids': widget.orderIds.isEmpty ? null : widget.orderIds, 'note': ''});
-      if (mounted) Navigator.pop(context, paid);
+      await ref.read(apiProvider).post('/payments', {
+        'buyer_id': widget.buyerId,
+        'amount': submittedAmount,
+        'discount': discount,
+        'order_ids': widget.orderIds.isEmpty ? null : widget.orderIds,
+        'note': '',
+      });
+      if (mounted) Navigator.pop(context, submittedAmount);
     } on ApiError catch (e) {
-      if (mounted) setState(() => error = e.message);
-    } finally {
-      if (mounted) setState(() => busy = false);
+      if (!mounted) return;
+      setState(() {
+        error = e.message;
+        busy = false;
+      });
     }
   }
 
@@ -90,77 +104,88 @@ class _RepayDialogState extends ConsumerState<RepayDialog> {
   @override
   Widget build(BuildContext context) {
     final after = widget.debt - paid - discount;
-    return Dialog(
-      key: const Key('repay.dialog'),
-      insetPadding: const EdgeInsets.all(24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: SizedBox(
-        width: 860,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const SizedBox(width: 8),
-                  Text(widget.buyerName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-                  const SizedBox(width: 8),
-                  Text(
-                    '欠 ${money(widget.debt)}',
-                    style: const TextStyle(fontSize: 16, color: C.warn, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      widget.orderIds.isEmpty ? '没勾单子：从最早的单冲起' : '还勾的 ${widget.orderIds.length} 张单',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: _muted),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Material(
-                      color: _bg,
-                      borderRadius: BorderRadius.circular(12),
-                      child: InkWell(
-                        key: const Key('repay.close'),
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: busy ? null : () => Navigator.pop(context),
-                        child: const Icon(FLucideIcons.x, color: C.text, size: 22),
+    return PopScope(
+      canPop: !busy,
+      child: Dialog(
+        key: const Key('repay.dialog'),
+        insetPadding: const EdgeInsets.all(24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: SizedBox(
+          width: 860,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${widget.buyerName} · 还款',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '当前欠款 ${money(widget.debt)}　·　${widget.orderIds.isEmpty ? '从最早的欠单冲起' : '已选 ${widget.orderIds.length} 张欠单'}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: C.text2, fontFeatures: tabular),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 100, child: _left(after)),
-                  const SizedBox(width: 12),
-                  Expanded(flex: 110, child: _keypad()),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Material(
+                        color: _bg,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          key: const Key('repay.close'),
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: busy ? null : () => Navigator.pop(context),
+                          child: const Icon(FLucideIcons.x, color: C.text, size: 22),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 100, child: _left(after)),
+                    const SizedBox(width: 12),
+                    Expanded(flex: 110, child: _keypad()),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _box(String label, String value, {required String id, required bool on, Color? color, double size = 24}) => InkWell(
+  Widget _box(String label, String value, {required String id, required bool on, double size = 24}) => InkWell(
     key: Key('repay.$id'),
-    onTap: () => _target(id),
+    onTap: busy ? null : () => _target(id),
     borderRadius: BorderRadius.circular(10),
-    child: Container(
+    child: AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.press,
+      curve: Motion.ease,
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: on ? _bg : C.surface,
+        color: on ? C.accentSoft : C.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: on ? C.accent : C.line, width: on ? 2 : 1),
       ),
@@ -170,7 +195,7 @@ class _RepayDialogState extends ConsumerState<RepayDialog> {
           const Spacer(),
           Text(
             value,
-            style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: color ?? C.text, fontFeatures: tabular),
+            style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: C.text, fontFeatures: tabular),
           ),
           const SizedBox(width: 4),
           const Text('元', style: TextStyle(color: _muted)),
@@ -216,7 +241,7 @@ class _RepayDialogState extends ConsumerState<RepayDialog> {
                 variant: .outline,
                 mainAxisSize: .min,
                 key: const Key('repay.round'),
-                onPress: roundOff == 0
+                onPress: busy || roundOff == 0
                     ? null
                     : () => setState(() {
                         discount = roundOff;
@@ -228,7 +253,7 @@ class _RepayDialogState extends ConsumerState<RepayDialog> {
           ],
         ),
         const SizedBox(height: 8),
-        _box('实收', paidText, id: 'paid', on: target == 'paid', color: C.warn, size: 28),
+        _box('实收', paidText, id: 'paid', on: target == 'paid', size: 28),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(14),
@@ -243,7 +268,7 @@ class _RepayDialogState extends ConsumerState<RepayDialog> {
               Text(
                 money(after < 0 ? 0 : after),
                 key: const Key('repay.after'),
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: C.warn, fontFeatures: tabular),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: after > 0 ? C.warn : C.text, fontFeatures: tabular),
               ),
             ],
           ),
@@ -255,13 +280,20 @@ class _RepayDialogState extends ConsumerState<RepayDialog> {
             alignment: Alignment.bottomLeft,
             child: error == null
                 ? null
-                : Text(
-                    error!,
-                    key: const Key('repay.error'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: C.warn),
-                  ),
+                : Semantics(
+                    liveRegion: true,
+                    child: Tooltip(
+                      message: error!,
+                      excludeFromSemantics: true,
+                      child: Text(
+                        error!,
+                        key: const Key('repay.error'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: C.warn),
+                      ),
+                    ),
+                  ).enter(),
           ),
         ),
       ],
@@ -278,7 +310,7 @@ class _RepayDialogState extends ConsumerState<RepayDialog> {
       child: InkWell(
         key: Key('rkey.$id'),
         borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
+        onTap: busy ? null : onTap,
         child: Center(
           child: DefaultTextStyle.merge(
             style: const TextStyle(color: C.text, fontSize: 26, fontWeight: FontWeight.w500, fontFeatures: tabular),
@@ -314,7 +346,8 @@ class _RepayDialogState extends ConsumerState<RepayDialog> {
           child: FButton(
             key: const Key('repay.ok'),
             onPress: busy ? null : _submit,
-            child: Text(busy ? '正在记…' : '收款 ${_n(paid)}', style: const TextStyle(fontSize: 20)),
+            prefix: busy ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : null,
+            child: Text(busy ? '正在确认收款' : '收款 ${_n(paid)}', style: const TextStyle(fontSize: 20, fontFeatures: tabular)),
           ),
         ),
       ],

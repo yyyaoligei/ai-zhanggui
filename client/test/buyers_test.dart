@@ -1,9 +1,23 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_server.dart';
 import 'support/harness.dart';
 import 'support/shop_data.dart';
+
+class _PendingPayments extends FakeServer {
+  final reply = Completer<void>();
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (options.path == '/payments' && options.method == 'POST') await reply.future;
+    return super.fetch(options, requestStream, cancelFuture);
+  }
+}
 
 Future<void> tapKey(WidgetTester t, String key) async {
   await t.ensureVisible(find.byKey(Key(key)));
@@ -131,7 +145,47 @@ void main() {
     await tapKey(t, 'repay.ok');
     expect(body, {'buyer_id': 5, 'amount': 100000, 'discount': 0, 'order_ids': null, 'note': ''});
     expect(find.byKey(const Key('repay.dialog')), findsNothing);
-    expect(find.textContaining('还款记好了'), findsOneWidget);
+    expect(find.text('已收款 ¥1,000'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+  });
+
+  testWidgets('还款被拒时保留金额和错误，修正后以实际提交金额显示成功', (t) async {
+    final s = await open(t);
+    s.on('POST /payments', (r) => (400, {'detail': '欠单已更新'}));
+    await tapKey(t, 'buyer.5');
+    await tapKey(t, 'buyer.pay');
+    await keys(t, '50');
+    await tapKey(t, 'repay.ok');
+    expect(find.text('欠单已更新'), findsOneWidget);
+    expect(find.text('收款 50'), findsOneWidget);
+    expect(find.textContaining('已收款'), findsNothing);
+    s.on('POST /payments', (r) => (200, {'amount': (r.data as Map)['amount']}));
+    await tapKey(t, 'repay.paid');
+    await keys(t, '25');
+    await tapKey(t, 'repay.ok');
+    expect(find.text('已收款 ¥25'), findsOneWidget);
+  });
+
+  testWidgets('等回执期间锁定金额，只提交一次', (t) async {
+    final s = _PendingPayments()..routes.addAll(server().routes);
+    s.on('POST /payments', (r) => (200, {'amount': (r.data as Map)['amount']}));
+    await pumpApp(t, saved: loggedIn, server: s);
+    await tapKey(t, 'nav.买家');
+    await tapKey(t, 'buyer.5');
+    await tapKey(t, 'buyer.pay');
+    await keys(t, '50');
+    await t.tap(find.byKey(const Key('repay.ok')));
+    await t.pump();
+    expect(find.text('正在确认收款'), findsOneWidget);
+    await t.tap(find.byKey(const Key('rkey.9')), warnIfMissed: false);
+    await t.tap(find.byKey(const Key('repay.ok')), warnIfMissed: false);
+    await t.binding.handlePopRoute();
+    await t.pump();
+    expect(find.byKey(const Key('repay.dialog')), findsOneWidget);
+    s.reply.complete();
+    await t.pumpAndSettle();
+    expect(find.text('已收款 ¥50'), findsOneWidget);
+    expect(s.calls.where((r) => r.path == '/payments' && r.method == 'POST'), hasLength(1));
   });
 
   testWidgets('还款：勾单子再点「还款」，应收是勾的合计；输优惠，实收自动减', (t) async {
