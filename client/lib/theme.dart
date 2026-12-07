@@ -1,28 +1,28 @@
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 档口工作台：松绿色用于操作与选择，赭橙色用于欠款和提醒。
+/// 档口工作台：靛蓝色用于操作与选择，赭橙色用于欠款和提醒。
 class C {
-  static const accent = Color(0xFF155B49); // 主色：主要按钮、选中
-  static const accentSoft = Color(0xFFE0F0E8); // 选中行、浅底
+  static const accent = Color(0xFF454A97); // 主色：主要按钮、选中
+  static const accentSoft = Color(0xFFEAEBFF); // 选中行、浅底
   static const warn = Color(0xFFAA481B); // 欠款、提醒（红橙）
   static const warnSoft = Color(0xFFFFEEE4);
-  static const nav = Color(0xFF155B49); // 左侧导航
-  static const navActive = Color(0xFF206A56);
-  static const bg = Color(0xFFF2F5F3);
+  static const nav = Color(0xFF272A49); // 左侧导航
+  static const navActive = Color(0xFF5359A3);
+  static const bg = Color(0xFFF5F5FA);
   static const surface = Colors.white;
-  static const line = Color(0xFFD7E1DB); // 细分隔线
-  static const text = Color(0xFF192723);
-  static const text2 = Color(0xFF465952);
-  static const text3 = Color(0xFF5E6D67);
+  static const line = Color(0xFFDCDEEA); // 细分隔线
+  static const text = Color(0xFF202235);
+  static const text2 = Color(0xFF4E5065);
+  static const text3 = Color(0xFF606478);
   // 数字键盘
-  static const key = Color(0xFF213A30);
-  static const keyAlt = Color(0xFFD7E1DB);
-  static const keypadBg = Color(0xFFF2F5F3);
-  static const hairline = Color(0xFFD7E1DB); // 卡片、面板的细边
-  static const rowLine = Color(0xFFF2F5F3); // 列表行之间
-  static const muted = Color(0xFF596B63); // 次要文字
-  static const ok = Color(0xFF207044); // 已结、成功
+  static const key = Color(0xFF30334D);
+  static const keyAlt = Color(0xFFDCDEEA);
+  static const keypadBg = Color(0xFFF5F5FA);
+  static const hairline = Color(0xFFDCDEEA); // 卡片、面板的细边
+  static const rowLine = Color(0xFFF5F5FA); // 列表行之间
+  static const muted = Color(0xFF606478); // 次要文字
+  static const ok = Color(0xFF455299); // 已结、成功
 }
 
 /// 金额、数量用等宽数字，竖着对得齐，滚动时也不抖。
@@ -32,7 +32,7 @@ const tabular = [FontFeature.tabularFigures()];
 const font = 'Source Han Sans SC';
 const fontFallback = ['Microsoft YaHei UI', 'Microsoft YaHei', 'MiSans', 'Noto Sans CJK SC', 'PingFang SC'];
 
-/// forui 的主题：松绿操作色 + 赭橙提醒 + 思源黑体。桌面尺寸（平板以后再切 touch）。
+/// forui 的主题：靛蓝操作色 + 赭橙提醒 + 思源黑体。桌面尺寸（平板以后再切 touch）。
 FThemeData buildFTheme({bool touch = false}) {
   final colors = FColors.neutralLight.copyWith(
     background: C.surface,

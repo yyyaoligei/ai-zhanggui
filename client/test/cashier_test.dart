@@ -122,16 +122,29 @@ void main() {
     expect(inCart('挑大的'), findsOneWidget);
   });
 
-  testWidgets('分收货点：点组标题切换，加的货进对应组', (t) async {
+  testWidgets('购物车直接选收货点，切回不分收货点不会移动已有货品', (t) async {
     await pumpApp(t, saved: loggedIn, server: shopServer());
+    expect(find.byKey(const Key('cart.point.none')), findsNothing);
     await pickBuyer(t, '5');
-    await tapKey(t, 'group.add');
-    await tapKey(t, 'point.pick.7');
+    await tapKey(t, 'cart.point.7');
+    expect(t.widget<ChoiceChip>(find.byKey(const Key('cart.point.7'))).selected, isTrue);
     await tapKey(t, 'product.2');
     await typeKeys(t, '1');
     await tapKey(t, 'key.ok');
-    await tapKey(t, 'group.add');
-    await tapKey(t, 'point.pick.8');
+    await tapKey(t, 'cart.point.none');
+    expect(t.widget<ChoiceChip>(find.byKey(const Key('cart.point.none'))).selected, isTrue);
+    expect(find.byKey(const Key('group.7')), findsOneWidget);
+    expect(find.byKey(const Key('group.none')), findsOneWidget);
+  });
+
+  testWidgets('分收货点：点组标题切换，加的货进对应组', (t) async {
+    await pumpApp(t, saved: loggedIn, server: shopServer());
+    await pickBuyer(t, '5');
+    await tapKey(t, 'cart.point.7');
+    await tapKey(t, 'product.2');
+    await typeKeys(t, '1');
+    await tapKey(t, 'key.ok');
+    await tapKey(t, 'cart.point.8');
     await tapKey(t, 'product.3');
     await typeKeys(t, '1');
     await tapKey(t, 'key.ok');
@@ -259,13 +272,11 @@ void main() {
   testWidgets('收货点组默认都展开，点箭头能单独收起 / 展开', (t) async {
     await pumpApp(t, saved: loggedIn, server: shopServer());
     await pickBuyer(t, '5');
-    await tapKey(t, 'group.add');
-    await tapKey(t, 'point.pick.7');
+    await tapKey(t, 'cart.point.7');
     await tapKey(t, 'product.2');
     await typeKeys(t, '1');
     await tapKey(t, 'key.ok');
-    await tapKey(t, 'group.add');
-    await tapKey(t, 'point.pick.8');
+    await tapKey(t, 'cart.point.8');
     await tapKey(t, 'product.3');
     await typeKeys(t, '1');
     await tapKey(t, 'key.ok');
