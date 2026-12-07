@@ -77,7 +77,8 @@ void main() {
     await tap(t, 'buyer.change');
     await tap(t, 'buyer.pick.5');
     for (final (pt, p) in [(7, 'product.2'), (7, 'product.3'), (8, 'product.2')]) {
-      await tap(t, 'cart.point.$pt');
+      await tap(t, 'group.add');
+      await tap(t, 'point.pick.$pt');
       await tap(t, p);
       await tap(t, 'key.2');
       await tap(t, 'key.ok');
@@ -180,7 +181,8 @@ void main() {
       await tap(t, 'key.2');
       await tap(t, 'key.ok');
     }
-    await tap(t, 'cart.point.7');
+    await tap(t, 'group.add');
+    await tap(t, 'point.pick.7');
     await tap(t, 'product.2');
     await tap(t, 'key.5');
     await tap(t, 'key.ok');
