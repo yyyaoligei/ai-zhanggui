@@ -242,7 +242,62 @@ class _BuyerPickerState extends ConsumerState<_BuyerPicker> {
   }
 }
 
-/// 选收货点（加一组）。返回 -1 = 取消，null = 不分收货点。
+/// 添加入口的单选弹窗。选定后提交；关闭时保留当前收货点。
+Future<int?> showAddPointPicker(BuildContext context, List<DeliveryPoint> points, int? current) async {
+  final picked = await showAppDialog<int>(
+    context: context,
+    builder: (ctx) {
+      Widget option(int? id, String name) {
+        final selected = current == id;
+        return Semantics(
+          selected: selected,
+          child: ListTile(
+            key: Key('point.pick.${id ?? 'none'}'),
+            dense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            selected: selected,
+            selectedTileColor: C.accentSoft,
+            selectedColor: C.accent,
+            leading: Icon(id == null ? Icons.layers_outlined : Icons.place_outlined, size: 20),
+            title: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
+            trailing: selected ? const Icon(Icons.check, size: 19) : null,
+            onTap: () => Navigator.pop(ctx, id ?? 0),
+          ),
+        );
+      }
+      return Dialog(
+        key: const Key('point.add.dialog'),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380, maxHeight: 450),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [
+                  const SizedBox(width: 8),
+                  const Expanded(child: Text('选择收货点', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
+                  IconButton(key: const Key('point.add.close'), tooltip: '关闭', icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                ]),
+                if (points.isNotEmpty) ...[
+                  Flexible(child: ListView(shrinkWrap: true, padding: EdgeInsets.zero, children: [for (final p in points) option(p.id, p.name)])),
+                  const Divider(height: 12, color: C.line),
+                ],
+                option(null, '不分收货点'),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+  if (picked == null) return -1;
+  return picked == 0 ? null : picked;
+}
+
+/// 移动已有货品或整组时选择目标收货点。返回 -1 = 取消，null = 不分收货点。
 Future<int?> showPointPicker(BuildContext context, List<DeliveryPoint> points, {String title = '加到哪个收货点', int? exclude, bool allowNone = true}) async {
   final r = await showAppDialog<int>(
     context: context,

@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../models.dart' show DeliveryPoint;
 import '../../state/cart.dart';
 import '../../state/cashier.dart';
 import '../../motion.dart';
@@ -189,26 +188,6 @@ class CartPanel extends ConsumerWidget {
     final b = c.buyer;
     final usePoints = (b?.activePoints.isNotEmpty ?? false) || d.lines.any((l) => l.pointId != null);
     final children = <Widget>[
-      if (usePoints)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('接下来加到', style: TextStyle(fontSize: 13, color: C.text2, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final point in b?.activePoints ?? const <DeliveryPoint>[])
-                    _destination(c, point.id, point.name),
-                  _destination(c, null, '不分收货点'),
-                ],
-              ),
-            ],
-          ),
-        ),
       Container(
         color: const Color(0xFFFAFAFA),
         padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
@@ -260,6 +239,32 @@ class CartPanel extends ConsumerWidget {
           ),
         );
       }
+      children.add(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Row(
+            children: [
+              FButton(
+                variant: .outline,
+                mainAxisSize: .min,
+                key: const Key('group.add'),
+                onPress: () async {
+                  final id = await showAddPointPicker(context, b?.activePoints ?? const [], d.activePoint);
+                  if (id != -1) c.setActivePoint(id);
+                },
+                prefix: const Icon(Icons.add, size: 16),
+                child: const Text('收货点'),
+              ),
+            ],
+          ),
+        ),
+      );
+      children.add(
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Text('点哪个收货点的标题，接下来点的货就加到哪一组', style: TextStyle(fontSize: 12, color: _muted)),
+        ),
+      );
     }
     if (d.lines.isEmpty && !usePoints) {
       children.add(
@@ -274,26 +279,6 @@ class CartPanel extends ConsumerWidget {
       );
     }
     return ListView(key: const Key('cart'), children: children);
-  }
-
-  Widget _destination(Cashier cashier, int? id, String label) {
-    final selected = cashier.draft.activePoint == id;
-    return Tooltip(
-      message: label,
-      excludeFromSemantics: true,
-      child: ChoiceChip(
-        key: Key('cart.point.${id ?? 'none'}'),
-        selected: selected,
-        showCheckmark: true,
-        checkmarkColor: C.accent,
-        selectedColor: C.accentSoft,
-        backgroundColor: C.surface,
-        side: BorderSide(color: selected ? C.accent : C.line),
-        labelStyle: TextStyle(color: selected ? C.accent : C.text2, fontWeight: selected ? FontWeight.w600 : FontWeight.normal),
-        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-        onSelected: (_) => cashier.setActivePoint(id),
-      ),
-    );
   }
 
   Future<void> _confirmRemove(BuildContext context, Cashier c, int i) async {
