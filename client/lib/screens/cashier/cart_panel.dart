@@ -239,16 +239,25 @@ class CartPanel extends ConsumerWidget {
           ),
         );
       }
+    }
+    if (b != null && !b.isWalkIn) {
       children.add(
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: Row(
             children: [
-              AddPointButton(points: b?.activePoints ?? const [], current: d.activePoint, onSelected: c.setActivePoint),
+              AddPointButton(
+                points: b.activePoints,
+                current: d.activePoint,
+                onSelected: c.setActivePoint,
+                onCreate: (name) => c.createPoint(d, b.id, name),
+              ),
             ],
           ),
         ),
       );
+    }
+    if (usePoints) {
       children.add(
         const Padding(
           padding: EdgeInsets.fromLTRB(16, 8, 16, 0),

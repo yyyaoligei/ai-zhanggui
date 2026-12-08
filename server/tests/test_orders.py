@@ -162,3 +162,14 @@ def test_summary_unpaid_orders_show_goods(client, goods):
     ok(client.post("/orders", json={"buyer_id": b["id"], "lines": [line(goods["xg"], "2"), line(goods["big"], "3")]}))
     s = ok(client.get(f"/buyers/{b['id']}/summary"))
     assert s["unpaid_orders"][0]["goods"] == "香菇 2件、金针菇(大包) 3包"
+
+
+def test_create_point_from_cashier(client):
+    b = ok(client.post("/buyers", json={"name": "新港", "phone": "123", "points": [{"name": "一号库"}]}))
+    path = f"/buyers/{b['id']}/points"
+    assert client.post(path, json={"name": " "}).status_code == 422
+    result = ok(client.post(path, json={"name": " 二号库 "}))
+    assert result["phone"] == "123"
+    assert [p["name"] for p in result["points"]] == ["一号库", "二号库"]
+    assert ok(client.post(path, json={"name": "二号库"}))["points"] == result["points"]
+    assert ok(client.get(f"/buyers/{b['id']}"))["points"] == result["points"]

@@ -348,6 +348,18 @@ class Cashier extends Notifier<int> {
     _bump();
   }
 
+  Future<void> createPoint(Draft target, int buyerId, String name) async {
+    final json = await ref.read(apiProvider).post('/buyers/$buyerId/points', {'name': name}) as Map<String, dynamic>;
+    final updated = Buyer.fromJson(json);
+    final point = updated.activePoints.firstWhere((p) => p.name == name);
+    buyers[buyerId] = updated;
+    if (drafts.contains(target) && target.buyerId == buyerId) {
+      target.activePoint = point.id;
+      target.folded.remove(point.id);
+    }
+    _bump();
+  }
+
   void setActivePoint(int? id) {
     draft.activePoint = id;
     draft.folded.remove(id);

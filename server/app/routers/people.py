@@ -13,6 +13,7 @@ from ..schemas import (
     BuyerIn,
     BuyerOut,
     BuyerSummary,
+    PointCreate,
     LoginIn,
     LoginOut,
     StaffIn,
@@ -106,6 +107,22 @@ def get_buyer(buyer_id: int, db: Session = Depends(get_db), _: Staff = Depends(c
     if not b:
         raise HTTPException(404, "买家不存在")
     return b
+
+
+@router.post("/buyers/{buyer_id}/points", response_model=BuyerBrief, tags=["买家"])
+def add_buyer_point(buyer_id: int, data: PointCreate, db: Session = Depends(get_db), me: Staff = Depends(current_staff)):
+    buyer = db.scalar(select(Buyer).where(Buyer.id == buyer_id).with_for_update())
+    if buyer is None or not buyer.active or buyer.is_walk_in:
+        raise HTTPException(400, "请先选择有效的具名买家")
+    # 同一买家的并发追加按顺序处理；回执丢失后重试同名地点，直接返回原地点。
+    if not any(p.active and p.name == data.name for p in buyer.points):
+        point = DeliveryPoint(name=data.name, sort=max((p.sort for p in buyer.points), default=-1) + 1)
+        buyer.points.append(point)
+        db.flush()
+        audit(db, me.id, "add_point", "buyer", buyer.id, after={"point_id": point.id, "name": point.name})
+    result = BuyerBrief(**BuyerOut.model_validate(buyer).model_dump(), debt=buyer_debt(db, buyer.id))
+    db.commit()
+    return result
 
 
 @router.put("/buyers/{buyer_id}", response_model=BuyerOut, tags=["买家"])

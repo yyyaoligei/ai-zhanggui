@@ -122,6 +122,35 @@ void main() {
     expect(inCart('挑大的'), findsOneWidget);
   });
 
+  testWidgets('买家的第一个收货点：失败可重试，保存后新货自动归组', (t) async {
+    final s = shopServer();
+    var attempts = 0;
+    s.on('POST /buyers/6/points', (r) {
+      expect(r.data, {'name': '新库房'});
+      attempts++;
+      if (attempts == 1) return (503, {'detail': '稍后重试'});
+      return (200, {...wangji, 'points': [point(19, '新库房')]});
+    });
+    await pumpApp(t, saved: loggedIn, server: s);
+    await pickBuyer(t, '6');
+    await tapKey(t, 'group.add');
+    await tapKey(t, 'point.new');
+    await tapKey(t, 'point.new.save');
+    expect(attempts, 0);
+    await t.enterText(find.byKey(const Key('point.new.name')), ' 新库房 ');
+    await tapKey(t, 'point.new.save');
+    expect(find.text('稍后重试'), findsOneWidget);
+    await tapKey(t, 'point.new.save');
+    expect(find.byKey(const Key('group.19')), findsOneWidget);
+    await tapKey(t, 'product.2');
+    await typeKeys(t, '2');
+    await tapKey(t, 'key.ok');
+    await tapKey(t, 'group.19');
+    expect(find.byKey(const Key('line.0')), findsWidgets);
+    await tapKey(t, 'group.add');
+    expect(t.widget<ListTile>(find.byKey(const Key('point.pick.19'))).selected, isTrue);
+  });
+
   testWidgets('添加收货点：显示当前选项，关闭保留选择，可切回不分收货点', (t) async {
     await pumpApp(t, saved: loggedIn, server: shopServer());
     await pickBuyer(t, '5');
