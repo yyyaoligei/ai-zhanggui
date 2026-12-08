@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../api/api_client.dart';
 import '../../models.dart';
 import '../../state/session.dart';
 import '../../motion.dart';
@@ -244,10 +245,11 @@ class _BuyerPickerState extends ConsumerState<_BuyerPicker> {
 
 /// 浮层跟随购物车里的添加按钮，空间不足时由 FPopover 翻转位置。
 class AddPointButton extends StatelessWidget {
-  const AddPointButton({super.key, required this.points, required this.current, required this.onSelected});
+  const AddPointButton({super.key, required this.points, required this.current, required this.onSelected, required this.onCreate});
   final List<DeliveryPoint> points;
   final int? current;
   final ValueChanged<int?> onSelected;
+  final Future<void> Function(String) onCreate;
 
   @override
   Widget build(BuildContext context) => FPopover(
@@ -314,6 +316,8 @@ class AddPointButton extends StatelessWidget {
                     ],
                   ),
                 ),
+                const Divider(height: 8, color: C.line),
+                _NewPointEntry(onCreate: onCreate, onSaved: controller.hide),
               ],
             ),
           ),
@@ -321,6 +325,68 @@ class AddPointButton extends StatelessWidget {
       );
     },
   );
+}
+
+class _NewPointEntry extends StatefulWidget {
+  const _NewPointEntry({required this.onCreate, required this.onSaved});
+  final Future<void> Function(String) onCreate;
+  final VoidCallback onSaved;
+
+  @override
+  State<_NewPointEntry> createState() => _NewPointEntryState();
+}
+
+class _NewPointEntryState extends State<_NewPointEntry> {
+  final name = TextEditingController();
+  bool editing = false;
+  bool busy = false;
+  String? error;
+
+  @override
+  void dispose() {
+    name.dispose();
+    super.dispose();
+  }
+
+  Future<void> save() async {
+    if (busy) return;
+    final value = name.text.trim();
+    if (value.isEmpty || value.runes.length > 64) {
+      setState(() => error = '请输入 1 至 64 个字的收货点名称');
+      return;
+    }
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await widget.onCreate(value);
+      if (mounted) widget.onSaved();
+    } on ApiError catch (e) {
+      if (mounted) setState(() {
+        busy = false;
+        error = e.status == 404 ? '服务器尚未支持新建收货点，请更新服务端' : e.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!editing) {
+      return FButton(key: const Key('point.new'), variant: .ghost, prefix: const Icon(Icons.add, size: 16),
+        onPress: () => setState(() => editing = true), child: const Text('新建收货点'));
+    }
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        AppField(key: const Key('point.new.name'), controller: name, autofocus: true, enabled: !busy,
+          hint: '收货点名称', onSubmitted: (_) => save()),
+        if (error != null) Text(error!, style: const TextStyle(color: C.warn, fontSize: 12)),
+        const SizedBox(height: 6),
+        FButton(key: const Key('point.new.save'), onPress: busy ? null : save, child: Text(busy ? '正在保存…' : '保存并选用')),
+      ]),
+    );
+  }
 }
 
 /// 移动已有货品或整组时选择目标收货点。返回 -1 = 取消，null = 不分收货点。

@@ -47,6 +47,11 @@ class StaffOut(ORM):
 # ---------- 买家 / 收货点 ----------
 
 
+class PointCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=64)
+
+
 class PointIn(BaseModel):
     id: int | None = None  # 带 id = 改，不带 = 新加
     name: str
