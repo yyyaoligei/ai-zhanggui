@@ -22,6 +22,14 @@ debug 桌面版启动时开一个只听本机的截图接口 `http://127.0.0.1:8
 `/pages`、`/keys`、`/go?page=订单`、`/tap?key=nav.订单`、`/back`、`/shot?page=订单&name=xx&scale=1`（返回 PNG，同时存到 client/.shots/xx.png，已 gitignore）。
 在用户电脑上用 `curl -o x.png "http://127.0.0.1:8770/shot?page=..."` 或直接读 client/.shots/。
 
+## 自动热重载（dev_reload.py）
+
+在 `client` 目录下跑 `python tool/dev_reload.py`（纯标准库，Windows 专用）：它启动 `flutter run -d windows --machine`，每 10 秒 `git pull --ff-only`，按改动文件自动选动作——只改 `client/lib` 就热重载（秒级、界面不关），改 `pubspec.*` 先 `pub get` 再热重启，改 `client/windows/**` 原生代码整轮重编，只改 `server/` 或文档则不刷新。远端 push 完，本机不用手动重启就能看到新界面。
+
+拉之前它会先还原 flutter 自己改写的 `pubspec.lock` 和 `generated_plugin_registrant.*` / `generated_plugins.cmake`（走国内镜像会改写 lock，导致 `--ff-only` 冲突）。
+
+限制：编译失败脚本直接退出、不会重试；只 pull 不 push；没有单例锁，别开两个窗口。
+
 ## 规矩
 
 - 先提方案，用户同意再动手（设计文档里已定的除外）。
